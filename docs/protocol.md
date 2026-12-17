@@ -38,5 +38,10 @@ Règles :
   est remplacée : le client doit stocker les nouveaux jetons.
 - `refresh` fait tourner le jeton : l'ancien cesse de fonctionner immédiatement. Le client rejoue sa
   requête après un seul `refresh` partagé.
-- `login` : 5 tentatives par minute et par e-mail, au-delà `RATE_LIMITED`.
+- `login` : au plus 5 échecs par 15 minutes pour un même e-mail depuis une même adresse, et 20 pour un
+  même e-mail toutes adresses confondues. Au-delà, `RATE_LIMITED` avec l'en-tête `Retry-After`
+  (secondes). Un succès remet les compteurs à zéro.
+- Un jeton de rafraîchissement déjà utilisé qui est présenté de nouveau révoque la session entière :
+  le client doit alors se reconnecter. Les jetons d'accès de la session cessent de fonctionner
+  immédiatement (`UNAUTHENTICATED`).
 - Les réponses `429` portent `Retry-After`.

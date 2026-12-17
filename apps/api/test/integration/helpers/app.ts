@@ -5,6 +5,7 @@ import { AppModule } from '../../../src/app.module.js';
 import { configureApp } from '../../../src/app.setup.js';
 import { PrismaService } from '../../../src/infra/prisma/prisma.service.js';
 import { RedisService } from '../../../src/infra/redis/redis.service.js';
+import { NestExpressApplication } from '@nestjs/platform-express';
 
 export const TEST_JWT_SECRET = 'integration-test-secret-of-at-least-32-chars';
 
@@ -27,12 +28,15 @@ export async function startTestApp(
     JWT_SECRET: TEST_JWT_SECRET,
     LOG_LEVEL: 'silent',
     RATE_LIMIT_ENABLED: String(options.rateLimit),
+    TRUST_PROXY: '1',
   });
 
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule],
   }).compile();
-  const app = moduleRef.createNestApplication({ logger: false });
+  const app = moduleRef.createNestApplication<NestExpressApplication>({
+    logger: false,
+  });
   configureApp(app);
   await app.init();
 

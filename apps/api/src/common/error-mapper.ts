@@ -12,8 +12,8 @@ export interface ErrorBody {
 export interface ErrorResponse {
   status: number;
   body: ErrorBody;
-  /** True when the error is a bug or an infrastructure failure: it must be logged. */
   unexpected: boolean;
+  retryAfterSeconds?: number;
 }
 
 function codeForHttpStatus(status: number): ErrorCode {
@@ -37,6 +37,7 @@ function codeForHttpStatus(status: number): ErrorCode {
  */
 export function toErrorResponse(exception: unknown): ErrorResponse {
   if (exception instanceof AppError) {
+    const retryAfter = exception.details?.['retryAfterSeconds'];
     return {
       status: exception.httpStatus,
       body: {
@@ -47,6 +48,9 @@ export function toErrorResponse(exception: unknown): ErrorResponse {
         },
       },
       unexpected: exception.code === 'INTERNAL',
+      ...(typeof retryAfter === 'number'
+        ? { retryAfterSeconds: retryAfter }
+        : {}),
     };
   }
 

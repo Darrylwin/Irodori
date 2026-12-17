@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { AuthContext } from '../../common/auth-context.js';
 import { AppError } from '../../common/errors.js';
 import { ConfigService } from '../../config/config.service.js';
+import { SessionDenylist } from '../../infra/redis/session-denylist.js';
 
 const claimsSchema = z.object({
   sub: z.string().min(1),
@@ -22,6 +23,7 @@ export class TokenService {
   constructor(
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
+    private readonly denylist: SessionDenylist,
   ) {}
 
   async signAccessToken(context: AuthContext): Promise<SignedAccessToken> {
@@ -51,6 +53,7 @@ export class TokenService {
     }
     const claims = claimsSchema.safeParse(payload);
     if (!claims.success) throw invalid();
+    if (await this.denylist.isDenied(claims.data.sid)) throw invalid();
     return {
       userId: claims.data.sub,
       kind: claims.data.kind,

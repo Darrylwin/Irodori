@@ -2,10 +2,8 @@ import { Injectable } from '@nestjs/common';
 import type { User } from '@prisma/client';
 import type { AuthContext } from '../../common/auth-context.js';
 import { AppError } from '../../common/errors.js';
-import { sha256Hex } from '../../common/hash.js';
 import { isUniqueViolation } from '../../common/prisma-errors.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
-import { FixedWindowLimiter } from '../../infra/redis/fixed-window-limiter.js';
 import type { AuthResponse } from '../../protocol/dto.js';
 import type { LoginBody, RegisterBody } from '../../protocol/auth.schemas.js';
 import { toUserDto } from '../users/user.mapper.js';
@@ -13,10 +11,8 @@ import { UsersService } from '../users/users.service.js';
 import { PasswordService } from './password.service.js';
 import { type IssuedSession, SessionService } from './session.service.js';
 import { TokenService } from './token.service.js';
-import { DbClient } from '../../infra/prisma/db-client.js';
-
-const LOGIN_ATTEMPTS_PER_EMAIL = 5;
-const LOGIN_WINDOW_SECONDS = 60;
+import { SessionDenylist } from '../../infra/redis/session-denylist.js';
+import { LoginAttemptLimiter } from './login-attempt-limiter.js';
 
 interface Issued {
   user: User;
@@ -31,7 +27,8 @@ export class AuthService {
     private readonly sessions: SessionService,
     private readonly tokens: TokenService,
     private readonly passwords: PasswordService,
-    private readonly limiter: FixedWindowLimiter,
+    private readonly loginAttempts: LoginAttemptLimiter,
+    private readonly denylist: SessionDenylist,
   ) {}
 
   async createGuest(displayName: string): Promise<AuthResponse> {
@@ -82,31 +79,25 @@ export class AuthService {
       );
     }
 
-    return this.respond(
-      await this.translatingEmailConflict(() =>
-        this.prisma.$transaction(async (tx) => {
-          const user = await this.users.upgradeGuest(tx, auth.userId, {
-            email: body.email,
-            ...(body.displayName === undefined
-              ? {}
-              : { displayName: body.displayName }),
-          });
-          await this.sessions.revoke(tx, auth.sessionId);
-          return this.attachPassword(tx, user, body.email, secretHash);
-        }),
-      ),
+    const issued = await this.translatingEmailConflict(() =>
+      this.prisma.$transaction(async (tx) => {
+        const user = await this.users.upgradeGuest(tx, auth.userId, {
+          email: body.email,
+          ...(body.displayName === undefined
+            ? {}
+            : { displayName: body.displayName }),
+        });
+        await this.sessions.revoke(tx, auth.sessionId);
+        return this.attachPassword(tx, user, body.email, secretHash);
+      }),
     );
+    // The guest access token must stop working too, not only its device token.
+    await this.denylist.deny(auth.sessionId);
+    return this.respond(issued);
   }
 
-  async login(body: LoginBody): Promise<AuthResponse> {
-    const allowed = await this.limiter.hit(
-      `rl:login:email:${sha256Hex(body.email)}`,
-      LOGIN_ATTEMPTS_PER_EMAIL,
-      LOGIN_WINDOW_SECONDS,
-    );
-    if (!allowed) {
-      throw new AppError('RATE_LIMITED', 'Too many attempts for this e-mail');
-    }
+  async login(body: LoginBody, ip: string): Promise<AuthResponse> {
+    await this.loginAttempts.assertAllowed(body.email, ip);
 
     const credential = await this.prisma.credential.findUnique({
       where: {
@@ -114,14 +105,18 @@ export class AuthService {
       },
       include: { user: true },
     });
-    // One answer for "unknown e-mail" and "wrong password" (no enumeration).
+    // One answer for "unknown e-mail" and "wrong password" (no enumeration),
+    // and both count as a failure for the same reason.
     if (credential === null || credential.secretHash === null) {
       await this.passwords.spendVerificationTime(body.password);
+      await this.loginAttempts.recordFailure(body.email, ip);
       throw new AppError('INVALID_CREDENTIALS', 'Invalid e-mail or password');
     }
     if (!(await this.passwords.verify(credential.secretHash, body.password))) {
+      await this.loginAttempts.recordFailure(body.email, ip);
       throw new AppError('INVALID_CREDENTIALS', 'Invalid e-mail or password');
     }
+    await this.loginAttempts.recordSuccess(body.email, ip);
 
     const now = new Date();
     await this.prisma.credential.update({
@@ -153,11 +148,14 @@ export class AuthService {
   }
 
   async logout(userId: string, refreshToken: string): Promise<void> {
-    await this.sessions.revokeByToken(userId, refreshToken);
+    const sessionId = await this.sessions.revokeByToken(userId, refreshToken);
+    if (sessionId !== undefined) {
+      await this.denylist.deny(sessionId);
+    }
   }
 
   private async attachPassword(
-    tx: DbClient,
+    tx: Parameters<Parameters<PrismaService['$transaction']>[0]>[0],
     user: User,
     email: string,
     secretHash: string,

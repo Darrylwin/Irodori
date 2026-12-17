@@ -20,13 +20,17 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const http = host.switchToHttp();
     const request = http.getRequest<Request>();
     const response = http.getResponse<Response>();
-    const { status, body, unexpected } = toErrorResponse(exception);
+    const { status, body, unexpected, retryAfterSeconds } =
+      toErrorResponse(exception);
 
     if (unexpected) {
       this.logger.error(
         { err: exception, method: request.method, path: request.path },
         'Unhandled exception',
       );
+    }
+    if (retryAfterSeconds !== undefined) {
+      response.setHeader('Retry-After', String(retryAfterSeconds));
     }
     response.status(status).json(body);
   }

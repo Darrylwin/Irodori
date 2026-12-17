@@ -44,3 +44,32 @@ describe('parseEnv', () => {
     );
   });
 });
+
+describe('TRUST_PROXY', () => {
+  const parse = (value: string | undefined) =>
+    parseEnv({
+      ...validEnv,
+      ...(value === undefined ? {} : { TRUST_PROXY: value }),
+    }).TRUST_PROXY;
+
+  it('trusts no proxy by default', () => {
+    expect(parse(undefined)).toBe(false);
+    expect(parse('false')).toBe(false);
+    expect(parse('')).toBe(false);
+  });
+
+  it('reads a number of trusted hops', () => {
+    expect(parse('1')).toBe(1);
+  });
+
+  it('reads a list of subnets', () => {
+    expect(parse(' loopback , 10.0.0.0/8 ')).toEqual([
+      'loopback',
+      '10.0.0.0/8',
+    ]);
+  });
+
+  it('refuses "true", which would let anyone spoof the client address', () => {
+    expect(() => parse('true')).toThrow(/TRUST_PROXY/);
+  });
+});

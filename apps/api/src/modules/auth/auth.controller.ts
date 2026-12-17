@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, Ip, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentAuth, MaybeAuth } from '../../common/auth-context.js';
 import type { AuthContext } from '../../common/auth-context.js';
@@ -50,8 +50,9 @@ export class AuthController {
   @Post('login')
   login(
     @Body(new ZodValidationPipe(loginBodySchema)) body: LoginBody,
+    @Ip() ip: string,
   ): Promise<AuthResponse> {
-    return this.auth.login(body);
+    return this.auth.login(body, ip);
   }
 
   @Public()
