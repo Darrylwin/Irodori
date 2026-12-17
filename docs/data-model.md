@@ -46,3 +46,20 @@ licence et autres métadonnées n'en font pas partie.
 
 Un puzzle publié est immuable (trigger). Corriger la grille ou la palette d'un puzzle passe par une
 nouvelle version.
+
+## Règles gardées par la base
+
+Chaque règle de `constraints.sql` a un test dans `apps/api/test/integration/db-constraints.spec.ts`.
+Les règles qui engagent le code applicatif :
+
+| Règle                                                        | Conséquence pour le code                                                                                                                                                    |
+|--------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `room_participants_one_active_host` (index unique partiel)   | Un transfert d'hôte rétrograde l'ancien AVANT de promouvoir le nouveau, dans une transaction. Un hôte qui part est rétrogradé dans la même instruction que `status = LEFT`. |
+| `room_participants_active_color_slot` (index unique partiel) | Un joueur qui revient garde sa ligne, mais son ancien `color_slot` peut avoir été pris : il faut lui attribuer le plus petit slot libre avant de le réactiver.              |
+| `room_participants_one_bot` (index unique partiel)           | Une seule ligne de bot par salle, réutilisée à chaque activation.                                                                                                           |
+| `room_events_append_only` (trigger)                          | Aucune modification. Toute suppression, y compris la cascade d'une salle, exige `SET LOCAL app.allow_event_purge = 'on'` dans la transaction.                               |
+| `rooms_guard` (trigger)                                      | Code, puzzle et mode figés. Une salle fermée ne change plus de statut. `persisted_seq` ne recule jamais.                                                                    |
+| `puzzles_guard` et `puzzle_colors_guard` (triggers)          | Un puzzle publié est figé (contenu et palette). Seules les métadonnées changent. Transitions : DRAFT, PUBLISHED, RETIRED.                                                   |
+
+Le flush du journal s'appuie sur `createMany` avec `skipDuplicates` : livrer deux fois un lot ne stocke
+qu'une fois chaque événement (testé).
