@@ -28,6 +28,9 @@ api-typecheck:
 api-test:
     npm --prefix apps/api run test
 
+api-test-integration:
+    npm --prefix apps/api run test:integration
+
 api-test-e2e:
     npm --prefix apps/api run test:e2e
 
