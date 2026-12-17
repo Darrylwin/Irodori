@@ -6,6 +6,7 @@ import { PostgreSqlContainer } from '@testcontainers/postgresql';
 const API_ROOT = join(import.meta.dirname, '..', '..', '..');
 
 export interface TestDatabase {
+  url: string;
   prisma: PrismaClient;
   stop(): Promise<void>;
 }
@@ -27,6 +28,7 @@ export async function startTestDatabase(): Promise<TestDatabase> {
   await prisma.$connect();
 
   return {
+    url,
     prisma,
     async stop() {
       await prisma.$disconnect();

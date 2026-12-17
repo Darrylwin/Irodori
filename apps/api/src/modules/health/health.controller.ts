@@ -4,9 +4,13 @@ import { PinoLogger } from 'nestjs-pino';
 import { withTimeout } from '../../common/timeout.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { RedisService } from '../../infra/redis/redis.service.js';
+import { SkipThrottle } from '@nestjs/throttler';
+import { Public } from '../../common/auth-mode.js';
 
 const READY_TIMEOUT_MS = 2_000;
 
+@Public()
+@SkipThrottle()
 @Controller('health')
 export class HealthController {
   constructor(

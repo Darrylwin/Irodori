@@ -1,12 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { Module } from '@nestjs/common';
-import { APP_FILTER } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { AllExceptionsFilter } from './common/error.filter.js';
 import { ConfigModule } from './config/config.module.js';
 import { ConfigService } from './config/config.service.js';
 import { InfraModule } from './infra/infra.module.js';
+import { JwtAuthGuard } from './modules/auth/jwt-auth.guard.js';
+import { AuthModule } from './modules/auth/auth.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { UsersModule } from './modules/users/users.module.js';
 
 @Module({
   imports: [
@@ -18,7 +22,6 @@ import { HealthModule } from './modules/health/health.module.js';
         pinoHttp: {
           level: config.values.LOG_LEVEL,
           genReqId: () => randomUUID(),
-          // Never log credentials.
           redact: ['req.headers.authorization', 'req.headers.cookie'],
           autoLogging: {
             ignore: (req) => req.url?.startsWith('/health') ?? false,
@@ -26,9 +29,25 @@ import { HealthModule } from './modules/health/health.module.js';
         },
       }),
     }),
+    // Global limit : 120 requests per minute and per IP.
+    // Routes that need a stricter limit override it with @Throttle.
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        throttlers: [{ ttl: 60_000, limit: 120 }],
+        skipIf: () => !config.values.RATE_LIMIT_ENABLED,
+      }),
+    }),
     InfraModule,
+    AuthModule,
+    UsersModule,
     HealthModule,
   ],
-  providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],
+  providers: [
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
+    // Order matters: flooding is counted before authentication is checked.
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+  ],
 })
 export class AppModule {}

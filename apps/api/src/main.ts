@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs';
 import { NestFactory } from '@nestjs/core';
-import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
+import { configureApp } from './app.setup.js';
 import { ConfigService } from './config/config.service.js';
 
 // Local development only: containers and hosts provide the variables directly.
@@ -14,15 +14,7 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
   const logger = app.get(Logger);
   app.useLogger(logger);
-  const { PORT, CORS_ORIGINS } = app.get(ConfigService).values;
-
-  app.use(helmet());
-  if (CORS_ORIGINS.length > 0) {
-    app.enableCors({ origin: CORS_ORIGINS });
-  }
-  app.setGlobalPrefix('v1', { exclude: ['health', 'health/ready'] });
-  // SIGTERM: Nest runs onModuleDestroy hooks (Prisma and Redis are closed cleanly).
-  app.enableShutdownHooks();
+  configureApp(app);
 
   // A process in an unknown state must not keep serving: log, then stop.
   process.on('unhandledRejection', (reason) => {
@@ -34,6 +26,7 @@ async function bootstrap(): Promise<void> {
     process.exit(1);
   });
 
+  const { PORT } = app.get(ConfigService).values;
   await app.listen(PORT);
   logger.log(`Irodori API listening on port ${PORT}`);
 }

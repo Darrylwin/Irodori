@@ -1,7 +1,10 @@
+import swc from 'unplugin-swc';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
+  // swc emits the decorator metadata that Nest dependency injection reads.
+  plugins: [swc.vite({ module: { type: 'es6' } })],
   test: {
     globals: true,
     root: './',
