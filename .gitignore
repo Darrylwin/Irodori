@@ -1,0 +1,12 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.idea/
+.vscode/
+
+# Secrets (chaque app fournit son .env.example)
+.env
+.env.*
+!.env.example

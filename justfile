@@ -1,0 +1,35 @@
+set windows-shell := ["pwsh.exe", "-NoLogo", "-NoProfile", "-Command"]
+
+default:
+    @just --list
+
+# Installe les dépendances de l'API à partir du lockfile
+install:
+    npm --prefix apps/api ci
+
+api-dev:
+    npm --prefix apps/api run start:dev
+
+api-build:
+    npm --prefix apps/api run build
+
+api-format:
+    npm --prefix apps/api run format
+
+api-format-check:
+    npm --prefix apps/api run format:check
+
+api-lint:
+    npm --prefix apps/api run lint
+
+api-typecheck:
+    npm --prefix apps/api run typecheck
+
+api-test:
+    npm --prefix apps/api run test
+
+api-test-e2e:
+    npm --prefix apps/api run test:e2e
+
+# Tout ce que la CI exécutera côté API
+check: api-format-check api-lint api-typecheck api-test api-test-e2e api-build
