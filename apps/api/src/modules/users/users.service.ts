@@ -5,13 +5,17 @@ import type { DbClient } from '../../infra/prisma/db-client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import type { UserDto } from '../../protocol/dto.js';
 import { toUserDto } from './user.mapper.js';
+import { SessionDenylist } from '../../infra/redis/session-denylist.js';
 
 export const ANONYMIZED_DISPLAY_NAME = 'Joueur anonyme';
 
 /** A user row is never deleted: rooms and the journal reference it. */
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly denylist: SessionDenylist,
+  ) {}
 
   createGuest(db: DbClient, displayName: string): Promise<User> {
     return db.user.create({ data: { kind: 'GUEST', displayName } });
@@ -71,6 +75,14 @@ export class UsersService {
 
   /** Account deletion: anonymized in place, login methods and devices removed. */
   async anonymize(userId: string): Promise<void> {
+    // Redis first: if it fails nothing changed, if the database then fails the
+    // user is merely signed out. Never the other way around (fail closed).
+    const sessions = await this.prisma.session.findMany({
+      where: { userId },
+      select: { id: true },
+    });
+    await this.denylist.denyMany(sessions.map((session) => session.id));
+
     await this.prisma.$transaction([
       this.prisma.user.updateMany({
         where: { id: userId, anonymizedAt: null },

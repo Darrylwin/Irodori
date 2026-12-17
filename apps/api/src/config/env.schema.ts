@@ -4,6 +4,32 @@ const positiveInt = (fallback: number) =>
   z.coerce.number().int().positive().default(fallback);
 
 /**
+ * Reverse proxies in front of the API. "true" is refused: it trusts the whole
+ * X-Forwarded-For chain, so any client could spoof its address and escape the
+ * per-IP rate limits. Express fails at startup on an invalid subnet.
+ */
+const trustProxySchema = z
+  .string()
+  .default('false')
+  .transform((raw, ctx): boolean | number | string[] => {
+    const value = raw.trim();
+    if (value === '' || value === 'false') return false;
+    if (value === 'true') {
+      ctx.addIssue({
+        code: 'custom',
+        message:
+          'use a number of trusted hops or a list of subnets, never "true"',
+      });
+      return z.NEVER;
+    }
+    if (/^\d+$/.test(value)) return Number(value);
+    return value
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter((entry) => entry.length > 0);
+  });
+
+/**
  * Single source of configuration.
  * Every constant can be overridden by an environment variable of the same name.
  */
@@ -32,6 +58,12 @@ export const envSchema = z.object({
     .enum(['true', 'false'])
     .default('true')
     .transform((value) => value === 'true'),
+
+  TRUST_PROXY: trustProxySchema,
+  LOGIN_FAIL_LIMIT_PER_IP: positiveInt(5),
+  LOGIN_FAIL_LIMIT_PER_EMAIL: positiveInt(20),
+  LOGIN_FAIL_WINDOW_S: positiveInt(900),
+  REFRESH_REUSE_WINDOW_S: positiveInt(86_400),
 
   MAX_PLAYERS: positiveInt(5),
   MAX_BATCH_CELLS: positiveInt(64),

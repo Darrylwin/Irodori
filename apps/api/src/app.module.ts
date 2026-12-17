@@ -11,6 +11,12 @@ import { JwtAuthGuard } from './modules/auth/jwt-auth.guard.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { UsersModule } from './modules/users/users.module.js';
+import { stdTimeFunctions } from 'pino';
+import {
+  levelForStatus,
+  serializeRequest,
+  serializeResponse,
+} from './common/logging.js';
 
 @Module({
   imports: [
@@ -21,8 +27,13 @@ import { UsersModule } from './modules/users/users.module.js';
       useFactory: (config: ConfigService) => ({
         pinoHttp: {
           level: config.values.LOG_LEVEL,
+          // One readable line per request: no pid or hostname, ISO time.
+          base: null,
+          timestamp: stdTimeFunctions.isoTime,
           genReqId: () => randomUUID(),
-          redact: ['req.headers.authorization', 'req.headers.cookie'],
+          serializers: { req: serializeRequest, res: serializeResponse },
+          customLogLevel: (_req, res, err) =>
+            levelForStatus(res.statusCode, err),
           autoLogging: {
             ignore: (req) => req.url?.startsWith('/health') ?? false,
           },

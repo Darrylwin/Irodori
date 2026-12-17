@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { RedisService } from './redis.service.js';
 
+export interface WindowState {
+  count: number;
+  /** Seconds until the counter is reset, 0 when there is none. */
+  retryAfterSeconds: number;
+}
+
 @Injectable()
 export class FixedWindowLimiter {
   constructor(private readonly redis: RedisService) {}
@@ -25,5 +31,18 @@ export class FixedWindowLimiter {
       throw new Error(`Unexpected Redis reply while counting ${key}`);
     }
     return count <= limit;
+  }
+
+  /** Reads a counter without counting. */
+  async peek(key: string): Promise<WindowState> {
+    const [count, ttl] = await Promise.all([
+      this.redis.client.get(key),
+      this.redis.client.ttl(key),
+    ]);
+    return { count: Number(count ?? 0), retryAfterSeconds: Math.max(ttl, 0) };
+  }
+
+  async reset(...keys: string[]): Promise<void> {
+    await this.redis.client.del(...keys);
   }
 }

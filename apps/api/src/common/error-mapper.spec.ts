@@ -46,4 +46,18 @@ describe('toErrorResponse', () => {
   it('handles a thrown value that is not an Error', () => {
     expect(toErrorResponse('boom').body.error.code).toBe('INTERNAL');
   });
+
+  it('exposes the retry delay of a rate limit', () => {
+    const result = toErrorResponse(
+      new AppError('RATE_LIMITED', 'Slow down', { retryAfterSeconds: 42 }),
+    );
+    expect(result.retryAfterSeconds).toBe(42);
+    expect(result.status).toBe(429);
+  });
+
+  it('has no retry delay otherwise', () => {
+    expect(
+      toErrorResponse(new AppError('ROOM_FULL', 'Full')).retryAfterSeconds,
+    ).toBeUndefined();
+  });
 });

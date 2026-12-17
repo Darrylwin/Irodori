@@ -7,6 +7,7 @@ import { AuthService } from './auth.service.js';
 import { PasswordService } from './password.service.js';
 import { SessionService } from './session.service.js';
 import { TokenService } from './token.service.js';
+import { LoginAttemptLimiter } from './login-attempt-limiter.js';
 
 @Module({
   imports: [
@@ -22,7 +23,13 @@ import { TokenService } from './token.service.js';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, TokenService, SessionService, PasswordService],
+  providers: [
+    AuthService,
+    TokenService,
+    SessionService,
+    PasswordService,
+    LoginAttemptLimiter,
+  ],
   exports: [TokenService],
 })
 export class AuthModule {}

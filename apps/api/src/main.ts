@@ -4,6 +4,7 @@ import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
 import { configureApp } from './app.setup.js';
 import { ConfigService } from './config/config.service.js';
+import { NestExpressApplication } from '@nestjs/platform-express';
 
 // Local development only: containers and hosts provide the variables directly.
 if (existsSync('.env')) {
@@ -11,7 +12,9 @@ if (existsSync('.env')) {
 }
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: true,
+  });
   const logger = app.get(Logger);
   app.useLogger(logger);
   configureApp(app);
