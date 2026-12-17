@@ -18,9 +18,6 @@ export const ERROR_HTTP_STATUS = {
   JOURNAL_PURGED: 410,
   RATE_LIMITED: 429,
   INTERNAL: 500,
-  // ASSUMPTION: real-time only codes are carried in socket acks, the specification
-  // gives them no HTTP status. 409 (conflict with the current state) is used if
-  // one ever crosses the REST filter.
   CELL_NOT_PAINTABLE: 409,
   NOTHING_TO_UNDO: 409,
   STALE_EPOCH: 409,

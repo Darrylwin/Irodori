@@ -34,5 +34,9 @@ api-test-integration:
 api-test-e2e:
     npm --prefix apps/api run test:e2e
 
+# Charge les puzzles de content/puzzles dans la base
+api-db-seed:
+    npm --prefix apps/api run db:seed
+
 # Tout ce que la CI exécutera côté API
 check: api-format-check api-lint api-typecheck api-test api-test-e2e api-build

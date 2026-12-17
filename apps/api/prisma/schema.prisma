@@ -8,7 +8,7 @@
 //  1. Ce schéma est la moitié de la couche de données. L'autre moitié est
 //     `prisma/constraints.sql` : contraintes CHECK, index partiels et triggers
 //     que Prisma ne sait pas exprimer. Elle s'ajoute à la fin de la migration
-//     initiale (voir docs/data-model.md, section "Mise en place").
+//     initiale.
 //  2. Les données chaudes (grille vivante, séquence, présence, tampon du
 //     journal) vivent dans Redis, pas ici. Ce schéma ne contient que
 //     ce qui doit survivre : identités, catalogue, salles, journal, résultats.

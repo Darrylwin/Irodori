@@ -1,0 +1,29 @@
+{
+  "slug": "coeur-simple",
+  "version": 1,
+  "title": "Cœur simple",
+  "description": "Un cœur rouge avec un reflet rose sur fond crème.",
+  "difficulty": 1,
+  "tags": ["forme", "icône"],
+  "author": "Projet Irodori",
+  "license": "ORIGINAL",
+  "palette": [
+    { "number": 1, "hex": "#F1FAEE", "label": "Crème" },
+    { "number": 2, "hex": "#E63946", "label": "Rouge" },
+    { "number": 3, "hex": "#FFB3BA", "label": "Rose clair" }
+  ],
+  "rows": [
+    "111111111111",
+    "112221122211",
+    "123322222221",
+    "123222222221",
+    "122222222221",
+    "122222222221",
+    "112222222211",
+    "111222222111",
+    "111122221111",
+    "111112211111",
+    "111111111111",
+    "111111111111"
+  ]
+}
