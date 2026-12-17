@@ -1,0 +1,54 @@
+{
+  "valid": [
+    {
+      "name": "empty 4x2",
+      "width": 4,
+      "height": 2,
+      "values": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "text": "00000000"
+    },
+    {
+      "name": "digits and letters",
+      "width": 6,
+      "height": 1,
+      "values": [
+        0,
+        1,
+        9,
+        10,
+        11,
+        35
+      ],
+      "text": "019abz"
+    },
+    {
+      "name": "two rows",
+      "width": 3,
+      "height": 2,
+      "values": [
+        1,
+        2,
+        3,
+        10,
+        0,
+        35
+      ],
+      "text": "123a0z"
+    }
+  ],
+  "invalidTexts": [
+    "0A1",
+    "01 2",
+    "é",
+    "0-1"
+  ]
+}

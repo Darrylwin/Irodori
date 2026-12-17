@@ -7,7 +7,7 @@ const validEnv = {
 };
 
 describe('parseEnv', () => {
-  it('applies the defaults of the specification', () => {
+  it('applies the defaults', () => {
     const config = parseEnv(validEnv);
     expect(config.PORT).toBe(3000);
     expect(config.MAX_PLAYERS).toBe(5);

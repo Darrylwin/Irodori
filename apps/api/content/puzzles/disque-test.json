@@ -1,0 +1,25 @@
+{
+  "slug": "disque-test",
+  "version": 1,
+  "title": "Disque d’essai",
+  "description": "Un petit disque en trois couleurs pour tester le jeu.",
+  "difficulty": 1,
+  "tags": ["test", "forme"],
+  "author": "Projet Irodori",
+  "license": "ORIGINAL",
+  "palette": [
+    { "number": 1, "hex": "#E63946", "label": "Rouge" },
+    { "number": 2, "hex": "#F1FAEE", "label": "Crème" },
+    { "number": 3, "hex": "#1D3557", "label": "Bleu nuit" }
+  ],
+  "rows": [
+    "00111100",
+    "01222210",
+    "12233221",
+    "12333321",
+    "12333321",
+    "12233221",
+    "01222210",
+    "00111100"
+  ]
+}
