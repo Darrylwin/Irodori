@@ -1,0 +1,474 @@
+// =============================================================================
+//  schema.prisma : coloriage collaboratif par numéros (PostgreSQL 15+)
+//  Prisma 6.x (générateur "prisma-client-js", URL de base dans le datasource)
+// =============================================================================
+//
+//  À LIRE AVANT DE TOUCHER À CE FICHIER
+//
+//  1. Ce schéma est la moitié de la couche de données. L'autre moitié est
+//     `prisma/constraints.sql` : contraintes CHECK, index partiels et triggers
+//     que Prisma ne sait pas exprimer. Elle s'ajoute à la fin de la migration
+//     initiale (voir docs/data-model.md, section "Mise en place").
+//  2. Les données chaudes (grille vivante, séquence, présence, tampon du
+//     journal) vivent dans Redis, pas ici. Ce schéma ne contient que
+//     ce qui doit survivre : identités, catalogue, salles, journal, résultats.
+//  3. Convention : modèles et champs en camelCase côté code, tables et colonnes
+//     en snake_case côté base (@@map / @map). Identifiants UUID v7 (triables
+//     par date, bons pour la localité des index). Dates en timestamptz(3), UTC.
+//  4. La grille est un texte : 1 caractère par case, alphabet [0-9a-z],
+//     ordre ligne par ligne (index = y * largeur + x). 0 = case vide ou non
+//     peignable, 1..35 = numéro de couleur. Voir docs/data-model.md, "Codec".
+//  5. Ajouter une valeur d'enum est une migration triviale. C'est la seule
+//     évolution attendue sans réflexion préalable.
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// -----------------------------------------------------------------------------
+//  ENUMS
+// -----------------------------------------------------------------------------
+
+/// Un invité n'a pas de compte ; un compte a au moins un identifiant de connexion.
+/// Un invité qui crée un compte reste le même User (kind passe à ACCOUNT) :
+/// son historique de salles le suit.
+enum UserKind {
+  GUEST
+  ACCOUNT
+
+  @@map("user_kind")
+}
+
+/// Méthodes de connexion. La méthode retenue pour le MVP est une décision
+/// ouverte : toutes sont prévues ici.
+enum AuthProvider {
+  PASSWORD
+  GOOGLE
+  APPLE
+  GITHUB
+
+  @@map("auth_provider")
+}
+
+enum DevicePlatform {
+  IOS
+  ANDROID
+  WEB
+  UNKNOWN
+
+  @@map("device_platform")
+}
+
+/// DRAFT : modifiable. PUBLISHED : contenu figé (trigger). RETIRED : n'est plus
+/// proposé, mais les salles existantes le gardent.
+enum PuzzleStatus {
+  DRAFT
+  PUBLISHED
+  RETIRED
+
+  @@map("puzzle_status")
+}
+
+/// Mode de jeu de la salle. Un futur mode libre s'ajoute ici.
+enum RoomMode {
+  COLOR_BY_NUMBERS
+
+  @@map("room_mode")
+}
+
+/// ACTIVE : partie en cours. COMPLETED : 100 % de cases justes.
+/// ENDED : terminée par l'hôte. EXPIRED : fermée pour inactivité.
+/// Transitions : ACTIVE vers l'un des trois autres, jamais l'inverse (trigger).
+enum RoomStatus {
+  ACTIVE
+  COMPLETED
+  ENDED
+  EXPIRED
+
+  @@map("room_status")
+}
+
+enum ParticipantKind {
+  HUMAN
+  BOT
+
+  @@map("participant_kind")
+}
+
+enum ParticipantRole {
+  HOST
+  PLAYER
+
+  @@map("participant_role")
+}
+
+/// ACTIVE : fait partie de la salle (connecté ou temporairement absent), occupe
+/// une place. LEFT : parti volontairement ou absent trop longtemps. REMOVED :
+/// exclu par l'hôte.
+enum ParticipantStatus {
+  ACTIVE
+  LEFT
+  REMOVED
+
+  @@map("participant_status")
+}
+
+enum JoinMethod {
+  CREATOR
+  INVITE_LINK
+  ROOM_CODE
+  BOT
+
+  @@map("join_method")
+}
+
+/// FINAL : résultat à la fermeture de la salle (un seul par salle, index partiel).
+/// CHECKPOINT : point de reprise optionnel, non alimenté au départ.
+enum SnapshotReason {
+  FINAL
+  CHECKPOINT
+
+  @@map("snapshot_reason")
+}
+
+/// Types d'événements du journal. Le contenu de `payload` de chaque type est
+/// décrit dans docs/data-model.md, "Journal".
+enum EventType {
+  CELLS_PAINTED
+  ACTION_UNDONE
+  MEMBER_JOINED
+  MEMBER_LEFT
+  MEMBER_REMOVED
+  HOST_CHANGED
+  BOT_ACTIVATED
+  BOT_DEACTIVATED
+  ROOM_COMPLETED
+  ROOM_ENDED
+  ROOM_EXPIRED
+
+  @@map("event_type")
+}
+
+// -----------------------------------------------------------------------------
+//  IDENTITÉ
+// -----------------------------------------------------------------------------
+
+/// Une personne, avec ou sans compte. Ne jamais supprimer une ligne : un compte
+/// supprimé est anonymisé en place (anonymizedAt), car les participations et le
+/// journal y font référence.
+model User {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  kind            UserKind
+  /// Pseudo par défaut, 1 à 24 caractères. Chaque salle garde son propre pseudo.
+  displayName     String    @map("display_name") @db.VarChar(24)
+  /// Minuscules uniquement, présent uniquement pour un compte (contraintes SQL).
+  email           String?   @unique @db.VarChar(254)
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  lastSeenAt      DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  /// Date à laquelle cet invité est devenu un compte.
+  upgradedAt      DateTime? @map("upgraded_at") @db.Timestamptz(3)
+  /// Date d'anonymisation (suppression de compte). email et credentials sont alors vidés.
+  anonymizedAt    DateTime? @map("anonymized_at") @db.Timestamptz(3)
+
+  credentials    Credential[]
+  sessions       Session[]
+  participations RoomParticipant[]
+
+  // Nettoyage des invités inactifs.
+  @@index([kind, lastSeenAt])
+  @@map("users")
+}
+
+/// Un moyen de prouver son identité. Un compte peut en avoir plusieurs
+/// (mot de passe + Google, par exemple), un seul par fournisseur.
+model Credential {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  userId     String       @map("user_id") @db.Uuid
+  provider   AuthProvider
+  /// PASSWORD : e-mail normalisé en minuscules. Autres : identifiant "sub" du fournisseur.
+  subject    String       @db.VarChar(255)
+  /// PASSWORD : hash argon2id complet (paramètres inclus). Autres : null.
+  secretHash String?      @map("secret_hash") @db.VarChar(255)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt DateTime?    @map("last_used_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, subject])
+  @@unique([userId, provider])
+  @@map("credentials")
+}
+
+/// Un appareil connecté. Sert aux invités (jeton d'appareil qui permet de revenir
+/// avec la même identité) comme aux comptes (jeton de rafraîchissement).
+/// Le jeton lui-même (256 bits aléatoires) n'est jamais stocké, seulement son SHA-256.
+model Session {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  userId      String         @map("user_id") @db.Uuid
+  tokenHash   Bytes          @unique @map("token_hash")
+  platform    DevicePlatform @default(UNKNOWN)
+  deviceLabel String?        @map("device_label") @db.VarChar(80)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt  DateTime       @default(now()) @map("last_used_at") @db.Timestamptz(3)
+  expiresAt   DateTime       @map("expires_at") @db.Timestamptz(3)
+  revokedAt   DateTime?      @map("revoked_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  // Purge des sessions expirées.
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+// -----------------------------------------------------------------------------
+//  CATALOGUE DE PUZZLES
+// -----------------------------------------------------------------------------
+
+/// Un puzzle de coloriage par numéros. Une fois PUBLISHED, son contenu ne change
+/// plus jamais (trigger) : corriger un puzzle = publier une nouvelle version.
+/// Les fichiers sources vivent dans content/puzzles/*.json (format dans
+/// docs/data-model.md) et sont chargés par un seed idempotent.
+model Puzzle {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  /// Identifiant lisible stable entre versions : "renard-roux".
+  slug           String       @db.VarChar(64)
+  version        Int          @default(1)
+  title          String       @db.VarChar(80)
+  description    String?      @db.VarChar(280)
+  tags           String[]     @default([])
+  /// 1 (facile) à 5 (long et dense).
+  difficulty     Int          @db.SmallInt
+  width          Int          @db.SmallInt
+  height         Int          @db.SmallInt
+  /// Nombre de couleurs de la palette (1 à 35), numérotées 1..colorCount.
+  colorCount     Int          @map("color_count") @db.SmallInt
+  /// Nombre de cases à peindre = cases dont la cible n'est pas 0. Dénominateur
+  /// de la progression.
+  paintableCells Int          @map("paintable_cells")
+  /// Grille cible, width*height caractères [0-9a-z]. 0 = case non peignable.
+  targetGrid     String       @map("target_grid") @db.Text
+  /// SHA-256 hexadécimal du contenu canonique (largeur, hauteur, palette, grille).
+  contentHash    String       @unique @map("content_hash") @db.VarChar(64)
+  author         String       @db.VarChar(120)
+  /// Identifiant de licence court : "CC0-1.0", "PUBLIC-DOMAIN", "CC-BY-4.0", "ORIGINAL".
+  license        String       @db.VarChar(32)
+  licenseUrl     String?      @map("license_url") @db.VarChar(500)
+  sourceUrl      String?      @map("source_url") @db.VarChar(500)
+  /// Mention à afficher si la licence l'exige.
+  attribution    String?      @db.VarChar(300)
+  status         PuzzleStatus @default(DRAFT)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  publishedAt    DateTime?    @map("published_at") @db.Timestamptz(3)
+  retiredAt      DateTime?    @map("retired_at") @db.Timestamptz(3)
+
+  colors PuzzleColor[]
+  rooms  Room[]
+
+  @@unique([slug, version])
+  // Catalogue : puzzles publiés, filtrés par difficulté.
+  @@index([status, difficulty])
+  @@map("puzzles")
+}
+
+/// Une couleur de la palette. `number` est le numéro affiché sur les cases ET la
+/// valeur stockée dans les grilles.
+model PuzzleColor {
+  puzzleId String  @map("puzzle_id") @db.Uuid
+  number   Int     @db.SmallInt
+  /// "#RRGGBB" en majuscules.
+  hex      String  @db.VarChar(7)
+  label    String? @db.VarChar(40)
+
+  puzzle Puzzle @relation(fields: [puzzleId], references: [id], onDelete: Cascade)
+
+  @@id([puzzleId, number])
+  @@unique([puzzleId, hex])
+  @@map("puzzle_colors")
+}
+
+// -----------------------------------------------------------------------------
+//  SALLES
+// -----------------------------------------------------------------------------
+
+/// Une partie. La grille vivante, la séquence et la présence sont dans Redis
+/// tant que la salle est ACTIVE ; ici on garde ce qui doit survivre : l'état
+/// persisté (persistedSeq, correctCells), le cycle de vie et le résultat.
+model Room {
+  id               String     @id @default(uuid(7)) @db.Uuid
+  /// Code de salle pour les utilisateurs connectés : 6 caractères Crockford
+  /// base32 en majuscules (sans I, L, O, U). Unique à vie, jamais réattribué.
+  code             String     @unique @db.VarChar(6)
+  mode             RoomMode   @default(COLOR_BY_NUMBERS)
+  status           RoomStatus @default(ACTIVE)
+  puzzleId         String     @map("puzzle_id") @db.Uuid
+  /// Joueurs humains simultanés (le bot ne compte pas). 5 au MVP.
+  maxPlayers       Int        @default(5) @map("max_players") @db.SmallInt
+  /// Incrémenté à chaque récupération de Redis. Un client dont
+  /// l'epoch diffère refait une resynchronisation complète.
+  epoch            Int        @default(0)
+  /// Plus haute séquence déjà écrite dans room_events. Point de reprise du
+  /// worker de persistance et de la reconstruction de l'état.
+  persistedSeq     Int        @default(0) @map("persisted_seq")
+  /// Cases justes au dernier flush (progression affichée dans les listes).
+  correctCells     Int        @default(0) @map("correct_cells")
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Dernière activité de dessin, mise à jour au flush. Sert à l'expiration.
+  lastActivityAt   DateTime   @default(now()) @map("last_activity_at") @db.Timestamptz(3)
+  /// Renseigné quand status quitte ACTIVE.
+  closedAt         DateTime?  @map("closed_at") @db.Timestamptz(3)
+  /// Date à partir de laquelle le journal peut être purgé. La politique de
+  /// rétention est une décision ouverte : la colonne la rend configurable.
+  journalExpiresAt DateTime?  @map("journal_expires_at") @db.Timestamptz(3)
+  /// Renseigné quand le journal a été supprimé (le snapshot FINAL est conservé).
+  journalPurgedAt  DateTime?  @map("journal_purged_at") @db.Timestamptz(3)
+
+  puzzle       Puzzle            @relation(fields: [puzzleId], references: [id], onDelete: Restrict)
+  participants RoomParticipant[]
+  invites      RoomInvite[]
+  events       RoomEvent[]
+  snapshots    RoomSnapshot[]
+
+  // Balayage des salles inactives.
+  @@index([status, lastActivityAt])
+  @@index([puzzleId])
+  // Balayage de la purge des journaux.
+  @@index([journalExpiresAt])
+  @@map("rooms")
+}
+
+/// Un acteur dans une salle : un humain (invité ou compte) ou le bot. Le pseudo,
+/// la couleur et le rôle sont propres à la salle. C'est `id` (et non userId)
+/// qui identifie l'auteur d'un événement : le bot et les humains passent par le
+/// même chemin.
+model RoomParticipant {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  roomId      String            @map("room_id") @db.Uuid
+  /// Null si et seulement si kind = BOT (contrainte SQL).
+  userId      String?           @map("user_id") @db.Uuid
+  kind        ParticipantKind   @default(HUMAN)
+  role        ParticipantRole   @default(PLAYER)
+  status      ParticipantStatus @default(ACTIVE)
+  displayName String            @map("display_name") @db.VarChar(24)
+  /// Couleur du curseur et de l'avatar, 0 à 15, unique parmi les ACTIVE de la salle.
+  colorSlot   Int               @map("color_slot") @db.SmallInt
+  joinMethod  JoinMethod        @map("join_method")
+  /// Invitation utilisée, si arrivé par lien.
+  inviteId    String?           @map("invite_id") @db.Uuid
+  joinedAt    DateTime          @default(now()) @map("joined_at") @db.Timestamptz(3)
+  /// Dernière présence connue, mise à jour à la déconnexion et à chaque flush.
+  lastSeenAt  DateTime          @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  /// Renseigné quand status quitte ACTIVE.
+  leftAt      DateTime?         @map("left_at") @db.Timestamptz(3)
+  /// Renseigné si status = REMOVED : l'hôte qui a exclu.
+  removedById String?           @map("removed_by_id") @db.Uuid
+  /// Bilan calculé à la fermeture de la salle (null avant) :
+  /// { "cellsPainted": n, "cellsCorrect": n, "actions": n, "undos": n }
+  stats       Json?
+
+  room           Room              @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user           User?             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  invite         RoomInvite?       @relation("InviteUsed", fields: [inviteId], references: [id], onDelete: SetNull)
+  removedBy      RoomParticipant?  @relation("RemovedBy", fields: [removedById], references: [id], onDelete: NoAction)
+  removed        RoomParticipant[] @relation("RemovedBy")
+  invitesCreated RoomInvite[]      @relation("InviteCreator")
+  events         RoomEvent[]
+
+  // Un utilisateur = un participant par salle : revenir réactive la même ligne.
+  // Les bots (userId null) échappent à la règle, NULL étant toujours distinct.
+  @@unique([roomId, userId])
+  // "Mes salles", de la plus récente à la plus ancienne.
+  @@index([userId, joinedAt(sort: Desc)])
+  // Comptage des places et liste des membres.
+  @@index([roomId, status])
+  @@map("room_participants")
+}
+
+/// Lien d'invitation pour les externes. Le lien contient 128 bits
+/// aléatoires ; seul le SHA-256 du jeton est stocké. Révocable, expirant.
+model RoomInvite {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  roomId      String    @map("room_id") @db.Uuid
+  tokenHash   Bytes     @unique @map("token_hash")
+  createdById String    @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(3)
+  /// Null = nombre d'utilisations illimité (dans la limite des places de la salle).
+  maxUses     Int?      @map("max_uses")
+  useCount    Int       @default(0) @map("use_count")
+  lastUsedAt  DateTime? @map("last_used_at") @db.Timestamptz(3)
+
+  room      Room              @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  createdBy RoomParticipant   @relation("InviteCreator", fields: [createdById], references: [id], onDelete: NoAction)
+  usedBy    RoomParticipant[] @relation("InviteUsed")
+
+  // Liste des liens actifs d'une salle.
+  @@index([roomId, revokedAt])
+  @@map("room_invites")
+}
+
+// -----------------------------------------------------------------------------
+//  JOURNAL ET RÉSULTATS
+// -----------------------------------------------------------------------------
+
+/// Le journal : source de vérité à long terme, en ajout seul (trigger :
+/// ni UPDATE, ni DELETE hors purge autorisée). Clé = (salle, séquence). Les
+/// événements enregistrent des résultats, pas des intentions : rejouer le
+/// journal dans l'ordre de seq redonne exactement la grille.
+/// Aucun index secondaire, volontairement : table à écriture intense, lue
+/// uniquement par plage de seq.
+model RoomEvent {
+  roomId        String    @map("room_id") @db.Uuid
+  seq           Int
+  /// Epoch de la salle au moment de l'événement.
+  epoch         Int       @db.SmallInt
+  type          EventType
+  /// Auteur. Null pour les événements système (ROOM_COMPLETED, par exemple).
+  participantId String?   @map("participant_id") @db.Uuid
+  /// Geste concerné : identifiant choisi par le client pour regrouper les lots
+  /// d'un même geste (CELLS_PAINTED) ; geste annulé (ACTION_UNDONE).
+  actionId      String?   @map("action_id") @db.Uuid
+  payload       Json
+  /// Instant où le serveur a séquencé l'événement. Fourni par l'application
+  /// (pas de valeur par défaut) : c'est l'heure de l'événement, pas de l'insertion.
+  occurredAt    DateTime  @map("occurred_at") @db.Timestamptz(3)
+  /// Instant de l'écriture en base. Écart avec occurredAt = retard de persistance.
+  persistedAt   DateTime  @default(now()) @map("persisted_at") @db.Timestamptz(3)
+
+  room        Room             @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  participant RoomParticipant? @relation(fields: [participantId], references: [id], onDelete: NoAction)
+
+  @@id([roomId, seq])
+  @@map("room_events")
+}
+
+/// Une grille figée. FINAL est écrit à la fermeture de la salle : il alimente la
+/// galerie sans rejouer le journal et survit à sa purge. CHECKPOINT est prévu
+/// pour accélérer la reconstruction si elle devient lente, non
+/// alimenté au départ.
+model RoomSnapshot {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  roomId       String         @map("room_id") @db.Uuid
+  /// Séquence du dernier événement inclus.
+  seq          Int
+  epoch        Int            @db.SmallInt
+  reason       SnapshotReason
+  /// Grille peinte, width*height caractères [0-9a-z] (codec de la grille).
+  grid         String         @db.Text
+  correctCells Int            @map("correct_cells")
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, seq(sort: Desc)])
+  @@map("room_snapshots")
+}
