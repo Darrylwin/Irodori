@@ -79,3 +79,81 @@ Règles :
   filtres se combinent (ET). Aucun résultat : 200 et `items: []`.
 - `id` mal formé : `VALIDATION_FAILED`. UUID bien formé mais inconnu, ou puzzle `DRAFT` ou
   `RETIRED` : `NOT_FOUND`, avec la même réponse dans les trois cas.
+
+## Salles et invitations
+
+Authentification requise, sauf les deux routes de lien. « Membre » : participant ACTIVE de la salle (les routes marquées
+`rejoin` acceptent aussi un participant LEFT). Un REMOVED n'a accès à rien (`REMOVED_FROM_ROOM`). Une salle inconnue et
+une salle dont on n'est pas membre donnent la même
+réponse (`NOT_A_MEMBER`).
+
+| Route                                              | Auth           | Corps / paramètres                               | Réponse                                       |
+|----------------------------------------------------|----------------|--------------------------------------------------|-----------------------------------------------|
+| `POST /v1/rooms`                                   | oui            | `{ puzzleId, maxPlayers? }` (1 à 5, défaut 5)    | 201 `{ room, participant }`                   |
+| `POST /v1/rooms/join`                              | compte         | `{ code }`                                       | 201 `{ room, participant }`                   |
+| `GET /v1/rooms/mine`                               | oui            | `?status=active\|closed&cursor=&limit=` (1 à 50) | 200 `{ items: RoomSummaryDto[], nextCursor }` |
+| `GET /v1/rooms/:id`                                | membre         |                                                  | 200 `RoomDto`                                 |
+| `POST /v1/rooms/:id/rejoin`                        | membre ou LEFT |                                                  | 200 `{ room, participant }`                   |
+| `POST /v1/rooms/:id/leave`                         | membre         |                                                  | 204                                           |
+| `POST /v1/rooms/:id/end`                           | hôte           |                                                  | 204                                           |
+| `POST /v1/rooms/:id/members/:participantId/remove` | hôte           |                                                  | 204                                           |
+| `POST /v1/rooms/:id/invites`                       | hôte           | `{ expiresInHours?, maxUses? }`                  | 201 `InviteDto` avec `url`                    |
+| `GET /v1/rooms/:id/invites`                        | hôte           |                                                  | 200 `{ items: InviteDto[] }` (sans `url`)     |
+| `DELETE /v1/rooms/:id/invites/:inviteId`           | hôte           |                                                  | 204                                           |
+| `GET /v1/invites/:token`                           | non            |                                                  | 200 `InvitePreviewDto`                        |
+| `POST /v1/invites/:token/accept`                   | optionnelle    | `{ displayName? }` (obligatoire sans session)    | 201 `{ room, participant, auth? }`            |
+
+```ts
+type ParticipantDto = {
+  id: string; kind: 'HUMAN' | 'BOT'; role: 'HOST' | 'PLAYER'; status: 'ACTIVE' | 'LEFT' | 'REMOVED';
+  displayName: string; colorSlot: number; joinedAt: string;
+};
+type RoomDto = {
+  id: string; code: string; mode: 'COLOR_BY_NUMBERS'; status: 'ACTIVE' | 'COMPLETED' | 'ENDED' | 'EXPIRED';
+  puzzleId: string; maxPlayers: number; correctCells: number; paintableCells: number; epoch: number;
+  hostParticipantId: string | null; members: ParticipantDto[];   // ACTIVE uniquement, bot compris
+  createdAt: string; closedAt: string | null;
+};
+type RoomSummaryDto = {
+  id: string; status: RoomDto['status']; puzzle: { id: string; title: string; width: number; height: number };
+  correctCells: number; paintableCells: number; memberCount: number; createdAt: string; closedAt: string | null;
+};
+type InviteDto = {
+  id: string; url?: string; expiresAt: string; revokedAt: string | null;
+  maxUses: number | null; useCount: number; createdAt: string;
+};
+type InvitePreviewDto = { puzzleTitle: string; memberCount: number; maxPlayers: number; status: RoomDto['status'] };
+```
+
+Règles :
+
+- **Création** : au plus 5 salles ACTIVE hébergées par utilisateur (`TOO_MANY_ROOMS`), 10 créations par heure
+  et par utilisateur. Puzzle inconnu ou non PUBLISHED : `NOT_FOUND`. Le créateur est HOST, couleur 0.
+- **Code** : 6 caractères, alphabet `0123456789ABCDEFGHJKMNPQRSTVWXYZ`, casse ignorée. Format invalide :
+  `VALIDATION_FAILED`. Code inconnu : `CODE_INVALID`. 5 échecs consécutifs verrouillent l'utilisateur 5
+  minutes (`RATE_LIMITED` avec `Retry-After`, même pour le bon code). 10 tentatives par minute et par
+  utilisateur, 20 par minute et par adresse.
+- **Places** : `ROOM_FULL` quand les humains ACTIFS atteignent `maxPlayers` (le bot ne compte pas).
+  Salle fermée : `ROOM_CLOSED`.
+- **Pseudo de participant** : le pseudo de l'utilisateur. S'il est déjà pris parmi les participants ACTIFS (casse
+  ignorée) ou réservé (« Bot Irodori »), il reçoit le suffixe 2, 3... La base est tronquée d'abord :
+  24 caractères au plus.
+- **Retour** : un membre déjà inscrit qui arrive par code ou par lien est traité comme un retour (même
+  ligne, aucune utilisation de lien comptée). Un LEFT retrouve sa ligne, sa couleur si elle est libre, sinon
+  la plus petite libre. Un REMOVED est refusé (`REMOVED_FROM_ROOM`).
+- **Hôte** : s'il part, le rôle passe au participant humain ACTIF arrivé le premier (la présence n'existe pas
+  encore). Sans candidat, la salle n'a plus d'hôte (`hostParticipantId: null`) et le prochain arrivant ou
+  revenant le devient (`host.changed`, raison `NO_HOST`). L'hôte ne peut pas s'exclure (il quitte). Le bot ne
+  peut pas être exclu.
+- **Fin** : `POST /end` ferme la salle (`ENDED`). Elle devient en lecture seule. Une salle déjà fermée :
+  `ROOM_CLOSED`.
+- **Liens** : jeton de 128 bits, jamais stocké (seul le SHA-256 l'est). `url` n'existe que dans la réponse de
+  création. Durée par défaut 24 h, 168 h au plus. `maxUses` de 1 à 1000. Lien inconnu, mal formé, expiré,
+  révoqué ou épuisé : `INVITE_INVALID` (410), réponse identique. La révocation est idempotente.
+  `accept` sans session crée un invité et renvoie `auth` (le client doit stocker ces jetons). 20 appels par
+  minute et par adresse sur les deux routes de lien.
+- **`mine`** : participations ACTIVE ou LEFT, de la plus récente à la plus ancienne. `nextCursor` est opaque.
+  Un curseur invalide : `VALIDATION_FAILED`.
+- Les événements `member.joined`, `member.left`, `member.removed`, `host.changed`, `room.ended` sont ajoutés
+  au journal après la validation de la transaction PostgreSQL. Un échec d'ajout est journalisé et ne fait pas
+  échouer la requête.
