@@ -45,3 +45,37 @@ Règles :
   le client doit alors se reconnecter. Les jetons d'accès de la session cessent de fonctionner
   immédiatement (`UNAUTHENTICATED`).
 - Les réponses `429` portent `Retry-After`.
+
+## Puzzles
+
+Lecture seule du catalogue. Authentification requise (invité ou compte). Seuls les puzzles
+`PUBLISHED` sont visibles.
+
+| Route                 | Auth | Paramètres                     | Réponse                      | Erreurs                                                             |
+|-----------------------|------|--------------------------------|------------------------------|---------------------------------------------------------------------|
+| `GET /v1/puzzles`     | oui  | `?difficulty=1..5&tag=<texte>` | 200 `{ items: PuzzleDto[] }` | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `RATE_LIMITED`              |
+| `GET /v1/puzzles/:id` | oui  | `id` : UUID                    | 200 `PuzzleDto`              | `UNAUTHENTICATED`, `VALIDATION_FAILED`, `NOT_FOUND`, `RATE_LIMITED` |
+
+```ts
+type PaletteColorDto = { number: number; hex: string; label: string | null };
+type PuzzleDto = {
+  id: string; slug: string; version: number; title: string; description: string | null;
+  tags: string[]; difficulty: number; width: number; height: number; colorCount: number;
+  paintableCells: number; palette: PaletteColorDto[]; targetGrid: string;
+  author: string; license: string; licenseUrl: string | null; sourceUrl: string | null;
+  attribution: string | null;
+};
+```
+
+Règles :
+
+- `targetGrid` suit le codec de grille : `width * height` caractères, `0` pour une case non
+  peignable, `1` à `35` pour un numéro de couleur. `palette` est triée par `number`.
+- Le contenu de hachage, le statut et les dates ne sont jamais exposés.
+- Ordre de la liste : `difficulty` croissante, puis `title`, `slug`, `version`. Le tri de `title`
+  suit la collation de PostgreSQL. La liste n'est pas paginée.
+- `difficulty` est un entier de 1 à 5. `tag` est une chaîne de 1 à 32 caractères, comparée
+  exactement (sensible à la casse). Un filtre répété ou un paramètre inconnu est refusé (`VALIDATION_FAILED`). Deux
+  filtres se combinent (ET). Aucun résultat : 200 et `items: []`.
+- `id` mal formé : `VALIDATION_FAILED`. UUID bien formé mais inconnu, ou puzzle `DRAFT` ou
+  `RETIRED` : `NOT_FOUND`, avec la même réponse dans les trois cas.

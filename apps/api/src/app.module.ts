@@ -11,6 +11,7 @@ import { JwtAuthGuard } from './modules/auth/jwt-auth.guard.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { EngineModule } from './modules/engine/engine.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { PuzzlesModule } from './modules/puzzles/puzzles.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { stdTimeFunctions } from 'pino';
 import {
@@ -53,6 +54,7 @@ import {
     InfraModule,
     AuthModule,
     UsersModule,
+    PuzzlesModule,
     EngineModule,
     HealthModule,
   ],
