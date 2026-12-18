@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "description": "Irodori back-end: REST API and real-time gateway",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
@@ -24,7 +24,8 @@
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:integration": "vitest run --config ./vitest.config.integration.ts",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts --passWithNoTests",
-    "db:seed": "prisma db seed"
+    "db:seed": "prisma db seed",
+    "deps:check": "depcruise src --config .dependency-cruiser.cjs"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
@@ -54,6 +55,7 @@
     "@types/node": "^24.0.0",
     "@types/supertest": "^7.0.0",
     "@vitest/coverage-v8": "^4.1.2",
+    "dependency-cruiser": "18.9.1",
     "fast-check": "5.0.1",
     "oxlint": "^1.58.0",
     "oxlint-tsgolint": "^7.0.2001",
