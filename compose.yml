@@ -27,3 +27,30 @@ services:
       test: [ "CMD", "redis-cli", "ping" ]
       interval: 5s
       retries: 10
+  # Applies the migrations and seeds the catalogue before the API starts.
+  migrate:
+    build:
+      context: apps/api
+      target: tools
+    environment:
+      DATABASE_URL: postgresql://irodori:irodori@postgres:5432/irodori
+    depends_on:
+      postgres:
+        condition: service_healthy
+  api:
+    build:
+      context: apps/api
+      target: runtime
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DATABASE_URL: postgresql://irodori:irodori@postgres:5432/irodori
+      REDIS_URL: redis://redis:6379
+      # Local development value only: set JWT_SECRET in your shell to override it.
+      JWT_SECRET: ${JWT_SECRET:-local-development-secret-of-at-least-32-chars}
+    ports: [ "3000:3000" ]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy

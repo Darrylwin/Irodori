@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Signaler une faille de sécurité
+    url: https://github.com/Darrylwin/Irodori/security/advisories/new
+    about: Merci de ne pas ouvrir de ticket public pour une vulnérabilité. Utilise ce formulaire privé.

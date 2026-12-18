@@ -25,6 +25,10 @@ api-lint:
 api-typecheck:
     npm --prefix apps/api run typecheck
 
+# Vérifie les frontières entre modules et l'absence de cycle
+api-deps:
+    npm --prefix apps/api run deps:check
+
 api-test:
     npm --prefix apps/api run test
 
@@ -34,9 +38,13 @@ api-test-integration:
 api-test-e2e:
     npm --prefix apps/api run test:e2e
 
+# Applique les migrations sur la base de DATABASE_URL
+api-db-migrate:
+    npm --prefix apps/api exec -- prisma migrate deploy
+
 # Charge les puzzles de content/puzzles dans la base
 api-db-seed:
     npm --prefix apps/api run db:seed
 
 # Tout ce que la CI exécutera côté API
-check: api-format-check api-lint api-typecheck api-test api-test-e2e api-build
+check: api-format-check api-lint api-typecheck api-deps api-test api-test-e2e api-build
