@@ -1,13 +1,26 @@
--- KEYS: 1 meta 2 grid 3 target 4 cellseq 5 stream 6 acts 7 act 8 last
--- ARGV: 1 participantId 2 actionId 3 nowMs 4 cellsJson 5 undoStackSize 6 ledgerTtlS
+-- KEYS: 1 meta 2 grid 3 target 4 cellseq 5 stream 6 acts 7 act 8 last 9 op
+-- ARGV: 1 participantId 2 actionId 3 nowMs 4 cellsJson 5 undoStackSize 6 ledgerTtlS 7 opTtlS
 -- Gesture ledger entry per cell: "firstPrev:lastSeq:firstSeq"
 --   firstPrev: value before the first write of the gesture
 --   lastSeq:   seq of the last write of the gesture on this cell
 --   firstSeq:  cellseq before the first write of the gesture (restored by undo,
 --              so that an older gesture of the same player stays undoable)
-local meta, grid, target, cellseq, stream, acts, act, last =
-KEYS[1], KEYS[2], KEYS[3], KEYS[4], KEYS[5], KEYS[6], KEYS[7], KEYS[8]
+-- Command deduplication: the op key remembers the result of a command that was
+-- executed ("<seq>", or "0" when every cell was a no-op). Rejections never write it,
+-- so a corrected command can be sent again with the same opId.
+local meta, grid, target, cellseq, stream, acts, act, last, op =
+KEYS[1], KEYS[2], KEYS[3], KEYS[4], KEYS[5], KEYS[6], KEYS[7], KEYS[8], KEYS[9]
 local pid, actionId, nowMs = ARGV[1], ARGV[2], tonumber(ARGV[3])
+local opTtl = tonumber(ARGV[7])
+
+-- A command that already ran answers with its remembered seq and changes nothing.
+local remembered = redis.call('GET', op)
+if remembered then
+  local rememberedSeq = tonumber(remembered)
+  if rememberedSeq == 0 then rememberedSeq = cjson.null end
+  return cjson.encode({ ok = true, duplicate = true, seq = rememberedSeq })
+end
+
 local cells = cjson.decode(ARGV[4])
 
 if redis.call('HGET', meta, 'status') ~= 'ACTIVE' then return fail('ROOM_CLOSED') end
@@ -34,7 +47,10 @@ for _, i in ipairs(order) do
   local cur = val(redis.call('GETRANGE', grid, i, i))
   if cur ~= finalValue[i] then changed[#changed + 1] = { i, finalValue[i], cur, tgt } end
 end
-if #changed == 0 then return cjson.encode({ ok = true, seq = cjson.null }) end
+if #changed == 0 then
+  redis.call('SET', op, '0', 'EX', opTtl)
+  return cjson.encode({ ok = true, seq = cjson.null })
+end
 
 -- 2. Write.
 local isNewAction = redis.call('EXISTS', act) == 0
@@ -67,6 +83,7 @@ if isNewAction then
 end
 redis.call('EXPIRE', act, tonumber(ARGV[6]))
 redis.call('EXPIRE', acts, tonumber(ARGV[6]))
+redis.call('SET', op, tostring(seq), 'EX', opTtl)
 
 local ev = cjson.encode({ seq = seq, epoch = epoch, type = 'CELLS_PAINTED', participantId = pid,
   actionId = actionId, occurredAt = nowMs, payload = { cells = outCells, prev = outPrev } })

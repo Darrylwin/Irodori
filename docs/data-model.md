@@ -63,3 +63,52 @@ Les règles qui engagent le code applicatif :
 
 Le flush du journal s'appuie sur `createMany` avec `skipDuplicates` : livrer deux fois un lot ne stocke
 qu'une fois chaque événement (testé).
+
+## Redis : état vivant d'une salle
+
+Toutes les clés d'une salle portent l'identifiant entre accolades (`room:{<roomId>}:...`), donc
+le même emplacement de hachage. La fonction `roomKeys` (`src/infra/redis/room-keys.ts`) est la
+seule à les construire et refuse tout identifiant qui pourrait sortir de son segment.
+
+| Clé                              | Type           | Contenu                                                                                                         |
+|----------------------------------|----------------|-----------------------------------------------------------------------------------------------------------------|
+| `room:{id}:meta`                 | HASH           | `status`, `seq`, `epoch`, `correct`, `width`, `height`, `colorCount`, `paintable`, `puzzleId`, `lastActivityMs` |
+| `room:{id}:grid`                 | STRING         | Grille peinte (codec), un caractère par case                                                                    |
+| `room:{id}:target`               | STRING         | Copie de la grille cible                                                                                        |
+| `room:{id}:cellseq`              | STRING binaire | 4 octets par case (uint32 gros-boutiste) : `seq` de la dernière écriture, 0 si jamais écrite                    |
+| `room:{id}:events`               | STREAM         | ID `<seq>-0`, champ `e` = événement JSON complet (`prev` compris). Groupe de consommateurs `persist`            |
+| `room:{id}:acts:{pid}`           | LIST           | `actionId` des 20 derniers gestes du participant, le plus récent en tête. TTL 24 h                              |
+| `room:{id}:act:{pid}:{actionId}` | HASH           | Registre de geste : case `i` vers `premièrePrev:dernierSeq:seqAvantGeste`. TTL 24 h                             |
+| `room:{id}:last:{pid}`           | STRING         | Dernier indice de case écrit par le participant                                                                 |
+| `room:{id}:op:{pid}:{opId}`      | STRING         | Résultat d'une commande déjà exécutée. TTL 120 s                                                                |
+| `rooms:active`                   | SET            | Salles dont l'état vivant est dans Redis                                                                        |
+
+### Registre de geste
+
+Un geste regroupe tous les lots de même `actionId`. Pour chaque case qu'il écrit, le registre
+garde :
+
+- `premièrePrev` : valeur de la case avant la première écriture du geste ;
+- `dernierSeq` : `seq` de la dernière écriture du geste sur cette case ;
+- `seqAvantGeste` : valeur de `cellseq` avant la première écriture du geste.
+
+À l'annulation, une case n'est restaurée que si `cellseq[i] == dernierSeq` (personne n'a écrit
+dessus depuis). Elle reçoit alors `premièrePrev` dans la grille. Dans tous les cas où
+`cellseq[i] == dernierSeq`, la case retrouve `seqAvantGeste` dans `cellseq`, même si sa valeur
+ne change pas : un geste plus ancien du même joueur sur la même case reste ainsi annulable.
+
+### Clé d'opération
+
+`room:{id}:op:{pid}:{opId}` mémorise le résultat d'une commande exécutée, pour répondre le même
+`seq` à un renvoi sans rien réécrire (ADR 015) :
+
+- peinture : le `seq` en chaîne, ou `0` si toutes les cases étaient sans effet ;
+- annulation : `<seq>:<restored>`.
+
+Un rejet n'écrit jamais la clé. Elle est propre au participant et expire après 120 s.
+
+### Activation
+
+`RoomEngine.activate` écrit `meta`, `grid`, `target` et ajoute la salle à `rooms:active` dans
+une seule transaction Redis, puis crée le groupe `persist` (`$`, `MKSTREAM`) s'il manque. Si
+`meta` existe déjà, rien n'est écrasé : seul le groupe est vérifié.
