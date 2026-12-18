@@ -30,6 +30,8 @@ import { LoginAttemptLimiter } from './login-attempt-limiter.js';
     PasswordService,
     LoginAttemptLimiter,
   ],
-  exports: [TokenService],
+  // AuthService is exported for the acceptance of an invitation link, which
+  // opens a guest session.
+  exports: [TokenService, AuthService],
 })
 export class AuthModule {}
