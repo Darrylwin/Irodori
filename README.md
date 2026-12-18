@@ -100,12 +100,13 @@ La CI (`.github/workflows/ci.yml`) exécute les mêmes contrôles.
 | [009](docs/decisions/009-identite-invitations-salles.md)        | Identité, invitations, salles                                |
 | [010](docs/decisions/010-bot-participant-cote-serveur.md)       | Bot participant côté serveur                                 |
 | [011](docs/decisions/011-hebergement.md)                        | Hébergement (ouverte)                                        |
-| [012](docs/decisions/012-chaine-d-annulation.md)                | Chaîne d'annulation (registre de geste)                      |
+| [012](docs/decisions/012-chaine-d-annulation.md)                | Chaîne d'annulation                     |
 | [013](docs/decisions/013-authentification.md)                   | Authentification : jetons, sessions, argon2id                |
 | [014](docs/decisions/014-durcissement-de-l-authentification.md) | Durcissement : liste de refus, rejeu, limites, `TRUST_PROXY` |
 | [015](docs/decisions/015-deduplication-des-commandes.md)        | Déduplication des commandes dans les scripts Lua             |
-| [016](docs/decisions/016-garde-de-redemarrage-redis.md)         | Garde de redémarrage Redis et epoch (à implémenter)          |
-| [017](docs/decisions/017-boucle-de-flush-unique.md)             | Boucle de flush unique, sans BLOCK (à implémenter)           |
+| [016](docs/decisions/016-garde-de-redemarrage-redis.md)         | Garde de redémarrage Redis et epoch                          |
+| [017](docs/decisions/017-boucle-de-flush-unique.md)             | Boucle de flush unique, sans BLOCK                           |
+| [018](docs/decisions/018-alertes-audit-prisma-6.md)             | Alertes d'audit acceptées liées à Prisma 6                   |
 
 ## Limites assumées
 
