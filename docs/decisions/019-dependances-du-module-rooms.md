@@ -1,6 +1,6 @@
 # ADR 019 : dépendances du module rooms
 
-**Statut : Proposée**
+**Statut : Acceptée**
 
 ## Contexte
 

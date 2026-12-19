@@ -39,8 +39,7 @@ Une seule instance du serveur (ADR 004). Le multi-instance est préparé, non ac
 | `modules/puzzles`       | Catalogue : fichiers, compilateur, seed.                                                              |
 | `modules/engine`        | `RoomEngine`, file par salle, bus d'événements, replay. Seul module qui lit et écrit l'état vivant.   |
 | `modules/health`        | Liveness et readiness.                                                                                |
-
-À venir : `rooms`, `invites`, `realtime`, `journal`, `presence`, `bot`, `jobs`.
+| `modules/journal`       | Flusher stream vers PostgreSQL, lecture du journal, garde de redémarrage Redis, reconstruction.       |
 
 Les dépendances autorisées entre modules sont vérifiées en CI par `dependency-cruiser`
 (`apps/api/.dependency-cruiser.cjs`, commande `just api-deps`) : pas de cycle, `engine` ne dépend

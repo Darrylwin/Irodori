@@ -39,6 +39,16 @@ export function roomKeys(roomId: string) {
       `${base}:last:${segment('participant id', participantId)}`,
     op: (participantId: string, opId: string) =>
       `${base}:op:${segment('participant id', participantId)}:${segment('op id', opId)}`,
+    /**
+     * Glob patterns of every key that belongs to a participant of the room
+     * (undo stack, gestures, last cell, command memory). A rebuild removes them.
+     */
+    participantPatterns: () => [
+      `${base}:acts:*`,
+      `${base}:act:*`,
+      `${base}:last:*`,
+      `${base}:op:*`,
+    ],
   };
 }
 

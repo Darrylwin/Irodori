@@ -43,6 +43,16 @@ describe('parseEnv', () => {
       /MAX_PLAYERS/,
     );
   });
+
+  it('starts the journal workers by default and lets them be switched off', () => {
+    expect(parseEnv(validEnv).JOURNAL_ENABLED).toBe(true);
+    expect(
+      parseEnv({ ...validEnv, JOURNAL_ENABLED: 'false' }).JOURNAL_ENABLED,
+    ).toBe(false);
+    expect(() => parseEnv({ ...validEnv, JOURNAL_ENABLED: 'no' })).toThrow(
+      /JOURNAL_ENABLED/,
+    );
+  });
 });
 
 describe('TRUST_PROXY', () => {

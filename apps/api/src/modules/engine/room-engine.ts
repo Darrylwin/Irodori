@@ -89,6 +89,43 @@ export interface EngineSnapshot {
   grid: string;
 }
 
+/** The live state of a room as the journal gives it back. */
+export interface RebuiltState {
+  puzzleId: string;
+  width: number;
+  height: number;
+  colorCount: number;
+  paintableCells: number;
+  /** Target grid in the grid codec. */
+  targetGrid: string;
+  /** Painted grid in the grid codec. */
+  grid: string;
+  /** Seq of the last event that wrote each cell. */
+  cellSeq: Uint32Array;
+  correct: number;
+}
+
+export interface RecoveryInput {
+  /** The new epoch, already stored in PostgreSQL. */
+  epoch: number;
+  /** Highest seq that PostgreSQL holds for the room. */
+  persistedSeq: number;
+  /** Reads the journal. Called only when the live state cannot be trusted. */
+  rebuild: () => Promise<RebuiltState>;
+}
+
+export type RecoveryOutcome = 'kept' | 'rebuilt';
+
+const CELL_SEQ_BYTES = 4;
+
+function cellSeqBuffer(cellSeq: Uint32Array): Buffer {
+  const buffer = Buffer.alloc(cellSeq.length * CELL_SEQ_BYTES);
+  cellSeq.forEach((seq, index) => {
+    buffer.writeUInt32BE(seq, index * CELL_SEQ_BYTES);
+  });
+  return buffer;
+}
+
 const metaSchema = z.object({
   status: z.enum(['ACTIVE', 'COMPLETED', 'ENDED', 'EXPIRED']),
   seq: z.coerce.number().int(),
@@ -352,6 +389,78 @@ export class RoomEngine {
   }
 
   /**
+   * Brings the live state of a room back after Redis restarted, inside the
+   * queue of the room. `prepare` runs first (PostgreSQL: the epoch is
+   * incremented there, then Redis is set to the same value, never incremented
+   * on its own side).
+   * The state is kept when Redis still holds it and its seq is not below what
+   * PostgreSQL persisted: the events that a restart lost are not restored, the
+   * new epoch makes the clients resynchronise. Otherwise the state is rebuilt
+   * from the journal. In both cases the consumer group is created from the
+   * persisted seq, so that no event above it is ever skipped.
+   */
+  async recover(
+    roomId: string,
+    prepare: () => Promise<RecoveryInput>,
+  ): Promise<RecoveryOutcome> {
+    return this.queue.run(roomId, async (): Promise<RecoveryOutcome> => {
+      const input = await prepare();
+      const keys = roomKeys(roomId);
+      const client = this.redis.client;
+
+      const rawSeq = await client.hget(keys.meta, 'seq');
+      const liveSeq = rawSeq === null ? null : Number(rawSeq);
+      const trustworthy =
+        liveSeq !== null &&
+        Number.isInteger(liveSeq) &&
+        liveSeq >= input.persistedSeq;
+
+      if (trustworthy) {
+        execValues(
+          await client
+            .multi()
+            .hset(keys.meta, 'epoch', input.epoch)
+            .sadd(ACTIVE_ROOMS_KEY, roomId)
+            .exec(),
+          'Room recovery',
+        );
+        await this.ensureConsumerGroup(keys.events, `${input.persistedSeq}-0`);
+        return 'kept';
+      }
+
+      const state = await input.rebuild();
+      // A stale undo stack could match the rebuilt cell seqs and restore
+      // values that no longer exist: every gesture key goes.
+      await this.deleteParticipantKeys(roomId);
+      execValues(
+        await client
+          .multi()
+          .del(keys.meta, keys.grid, keys.target, keys.cellSeq, keys.events)
+          .hset(keys.meta, {
+            status: 'ACTIVE',
+            seq: input.persistedSeq,
+            epoch: input.epoch,
+            correct: state.correct,
+            width: state.width,
+            height: state.height,
+            colorCount: state.colorCount,
+            paintable: state.paintableCells,
+            puzzleId: state.puzzleId,
+            lastActivityMs: Date.now(),
+          })
+          .set(keys.grid, state.grid)
+          .set(keys.target, state.targetGrid)
+          .set(keys.cellSeq, cellSeqBuffer(state.cellSeq))
+          .sadd(ACTIVE_ROOMS_KEY, roomId)
+          .exec(),
+        'Room rebuild',
+      );
+      await this.ensureConsumerGroup(keys.events);
+      return 'rebuilt';
+    });
+  }
+
+  /**
    * Events with seq > afterSeq, in order, contiguous, at most `limit`.
    * The stream only keeps what PostgreSQL has not acknowledged yet, so when it
    * no longer starts right after `afterSeq`, the older part comes from
@@ -413,20 +522,42 @@ export class RoomEngine {
     return events.map(toEventDto);
   }
 
-  private async ensureConsumerGroup(streamKey: string): Promise<void> {
+  private async ensureConsumerGroup(
+    streamKey: string,
+    startId = '$',
+  ): Promise<void> {
     try {
       await this.redis.client.call(
         'XGROUP',
         'CREATE',
         streamKey,
         PERSIST_GROUP,
-        '$',
+        startId,
         'MKSTREAM',
       );
     } catch (error) {
       if (!(error instanceof Error && error.message.includes('BUSYGROUP'))) {
         throw error;
       }
+    }
+  }
+
+  /** Removes the undo stacks, gestures, last cells and command memory of a room. */
+  private async deleteParticipantKeys(roomId: string): Promise<void> {
+    const client = this.redis.client;
+    for (const pattern of roomKeys(roomId).participantPatterns()) {
+      let cursor = '0';
+      do {
+        const [next, found] = await client.scan(
+          cursor,
+          'MATCH',
+          pattern,
+          'COUNT',
+          200,
+        );
+        if (found.length > 0) await client.del(...found);
+        cursor = next;
+      } while (cursor !== '0');
     }
   }
 }
