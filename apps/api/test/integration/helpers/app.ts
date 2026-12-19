@@ -16,10 +16,15 @@ export interface TestApp {
   close(): Promise<void>;
 }
 
-/** The real application, wired to a real PostgreSQL and a real Redis (logical database 15). */
+/**
+ * The real application, wired to a real PostgreSQL and a real Redis (logical database 15).
+ * The journal workers (Redis restart guard and flush loop) are off unless
+ * `journal` is true: the tests that need them drive them by hand, so that
+ * their assertions never race with the loop.
+ */
 export async function startTestApp(
   databaseUrl: string,
-  options: { rateLimit: boolean },
+  options: { rateLimit: boolean; journal?: boolean },
 ): Promise<TestApp> {
   Object.assign(process.env, {
     NODE_ENV: 'test',
@@ -28,6 +33,7 @@ export async function startTestApp(
     JWT_SECRET: TEST_JWT_SECRET,
     LOG_LEVEL: 'silent',
     RATE_LIMIT_ENABLED: String(options.rateLimit),
+    JOURNAL_ENABLED: String(options.journal ?? false),
     TRUST_PROXY: '1',
   });
 

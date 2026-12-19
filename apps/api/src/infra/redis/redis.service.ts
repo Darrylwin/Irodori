@@ -1,6 +1,6 @@
 import {
   Injectable,
-  type OnModuleDestroy,
+  type OnApplicationShutdown,
   type OnModuleInit,
 } from '@nestjs/common';
 import { Redis } from 'ioredis';
@@ -10,7 +10,7 @@ import { ConfigService } from '../../config/config.service.js';
 const REDIS_TIMEOUT_MS = 5_000;
 
 @Injectable()
-export class RedisService implements OnModuleInit, OnModuleDestroy {
+export class RedisService implements OnModuleInit, OnApplicationShutdown {
   readonly client: Redis;
 
   constructor(
@@ -33,7 +33,11 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     await this.client.ping();
   }
 
-  async onModuleDestroy(): Promise<void> {
+  /**
+   * Closed in the last shutdown phase: the journal drains its streams in
+   * beforeApplicationShutdown, which runs before this hook.
+   */
+  async onApplicationShutdown(): Promise<void> {
     await this.client.quit();
   }
 }

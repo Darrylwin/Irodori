@@ -23,6 +23,30 @@ describe('roomKeys', () => {
     expect(keys.act('p1', 'g1')).toBe(`${keys.actPrefix('p1')}g1`);
   });
 
+  it('gives patterns that cover the keys of the participants and nothing else', () => {
+    const prefixes = keys.participantPatterns().map((pattern) => {
+      expect(pattern.endsWith('*')).toBe(true);
+      return pattern.slice(0, -1);
+    });
+    for (const key of [
+      keys.acts('p1'),
+      keys.act('p1', 'g1'),
+      keys.last('p1'),
+      keys.op('p1', 'o1'),
+    ]) {
+      expect(prefixes.some((prefix) => key.startsWith(prefix))).toBe(true);
+    }
+    for (const key of [
+      keys.meta,
+      keys.grid,
+      keys.target,
+      keys.cellSeq,
+      keys.events,
+    ]) {
+      expect(prefixes.some((prefix) => key.startsWith(prefix))).toBe(false);
+    }
+  });
+
   it('puts the room id between braces exactly once in every key', () => {
     const all = [
       keys.meta,

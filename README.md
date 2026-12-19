@@ -107,7 +107,8 @@ La CI (`.github/workflows/ci.yml`) exécute les mêmes contrôles.
 | [016](docs/decisions/016-garde-de-redemarrage-redis.md)         | Garde de redémarrage Redis et epoch                          |
 | [017](docs/decisions/017-boucle-de-flush-unique.md)             | Boucle de flush unique, sans BLOCK                           |
 | [018](docs/decisions/018-alertes-audit-prisma-6.md)             | Alertes d'audit acceptées liées à Prisma 6                   |
-| [019](docs/decisions/019-dependances-du-module-rooms.md)        | Dépendances du module rooms                       |
+| [019](docs/decisions/019-dependances-du-module-rooms.md)        | Dépendances du module rooms                                  |
+| [020](docs/decisions/020-reprise-et-arret-du-journal.md)        | Reprise et arrêt du journal (proposée)                       |
 
 ## Limites assumées
 

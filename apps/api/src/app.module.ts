@@ -20,6 +20,7 @@ import {
   serializeResponse,
 } from './common/logging.js';
 import { RoomsModule } from './modules/rooms/rooms.module.js';
+import { JournalModule } from './modules/journal/journal.module.js';
 
 @Module({
   imports: [
@@ -58,6 +59,7 @@ import { RoomsModule } from './modules/rooms/rooms.module.js';
     PuzzlesModule,
     EngineModule,
     RoomsModule,
+    JournalModule,
     HealthModule,
   ],
   providers: [

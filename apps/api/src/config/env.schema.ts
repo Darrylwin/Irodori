@@ -58,6 +58,12 @@ export const envSchema = z.object({
     .enum(['true', 'false'])
     .default('true')
     .transform((value) => value === 'true'),
+  // Starts the Redis restart guard and the flush loop with the application.
+  // Only the integration tests that drive the journal by hand switch it off.
+  JOURNAL_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
 
   TRUST_PROXY: trustProxySchema,
   LOGIN_FAIL_LIMIT_PER_IP: positiveInt(5),
