@@ -157,3 +157,68 @@ Règles :
 - Les événements `member.joined`, `member.left`, `member.removed`, `host.changed`, `room.ended` sont ajoutés
   au journal après la validation de la transaction PostgreSQL. Un échec d'ajout est journalisé et ne fait pas
   échouer la requête.
+
+## Temps réel (Socket.IO, namespace `/play`)
+
+Connexion : `io('<base>/play', { transports: ['websocket'], auth: { token: <accessToken> } })`. Le jeton est
+vérifié une fois, à la poignée de main (signature, expiration, liste de refus des sessions). Échec :
+`connect_error` avec `message = 'UNAUTHENTICATED'`. Réglages serveur : `pingInterval` 10 s, `pingTimeout`
+10 s, message de 64 Ko au plus, récupération d'état de Socket.IO désactivée. Chaque message client porte
+`v: 1` ; une autre version numérique : `UNSUPPORTED_VERSION`. Les identifiants `opId`, `actionId` et
+`roomId` sont des UUID. Fixtures : `contracts/fixtures/realtime.json`.
+
+### Commandes (client vers serveur), avec accusé
+
+| Message       | Corps                                         | Accusé                              |
+|---------------|-----------------------------------------------|-------------------------------------|
+| `room.join`   | `{ v, roomId, lastSeq?, epoch? }`             | `JoinAck`                           |
+| `cells.paint` | `{ v, opId, actionId, cells: [[i, c], ...] }` | `{ ok: true, seq: number \| null }` |
+| `action.undo` | `{ v, opId }`                                 | `{ ok: true, seq, restored }`       |
+| `room.leave`  | `{ v }`                                       | `{ ok: true }`                      |
+| `cursor.move` | `{ v, i: number \| null }`                    | aucun                               |
+
+Un échec répond `{ ok: false, code, message }` ; le client choisit son texte d'après `code`.
+
+```ts
+type JoinAck =
+  | {
+  ok: true; participantId: string; epoch: number; seq: number; mode: 'delta' | 'full';
+  grid?: string;          // mode = 'full'
+  events?: EventDto[];    // mode = 'delta' : les événements après lastSeq, dans l'ordre
+  room: RoomDto; present: string[]
+}
+  | { ok: false; code: string; message: string };
+```
+
+### Diffusions (serveur vers client)
+
+| Message    | Corps                                                                                                               |
+|------------|---------------------------------------------------------------------------------------------------------------------|
+| `evt`      | un `EventDto`. L'auteur le reçoit aussi (écho). Sans `prev`.                                                        |
+| `presence` | `{ v, present: string[] }` à chaque changement de connexion                                                         |
+| `cursor`   | `{ v, participantId, i: number \| null }` (volatile, au plus 10 par seconde par joueur). `i: null` à la déconnexion |
+
+### Règles
+
+- **`room.join`** : le participant doit être ACTIF (`NOT_A_MEMBER`, `REMOVED_FROM_ROOM`) et la salle ACTIVE
+  (`ROOM_CLOSED`). Une salle absente de Redis est reconstruite depuis le journal (nouvel `epoch`).
+  `mode: 'delta'` si `epoch` correspond, `lastSeq` n'est pas au-dessus du `seq` courant et l'écart est d'au
+  plus 2 000 événements ; sinon `mode: 'full'`. Dans les deux cas, `seq` de l'accusé est la position à partir
+  de laquelle les événements `evt` suivent. L'accusé part avant les événements `evt` qui suivent. Un
+  `room.join` répété sur la même socket resynchronise le client.
+- **Autres commandes** avant `room.join` : `NOT_JOINED`. Ordre : version, schéma, limite de débit, moteur.
+  Un doublon d'`opId` répond le même `seq` et ne diffuse rien. Une commande refusée par le moteur renvoie
+  `ROOM_CLOSED`, `CELL_NOT_PAINTABLE`, `NOTHING_TO_UNDO` ou `VALIDATION_FAILED`.
+- **`room.leave`** quitte la salle en direct (plus d'événements, plus de présence). Le participant reste
+  membre : pour quitter la salle, `POST /v1/rooms/:id/leave`.
+- **Une connexion active par participant** : une nouvelle connexion coupe l'ancienne, sans effet sur la
+  présence. L'ancienne voit `io server disconnect` et ne doit pas se reconnecter.
+- **Exclusion ou départ** : le serveur envoie `evt member.removed` (ou `member.left`), puis coupe la connexion.
+  L'appartenance est aussi revérifiée toutes les `PRESENCE_REFRESH_MS`.
+- **Limites** (par connexion) : `cells.paint` 60 en rafale puis 30 par seconde, `action.undo` 10 puis 5 par
+  seconde, `room.join` 5 par minute, `cursor.move` 15 par seconde (l'excédent est ignoré). Dépassement :
+  accusé `RATE_LIMITED`. Plus de 20 dépassements en 10 secondes : déconnexion.
+- **Côté client** : un `evt` est appliqué si `(epoch, seq)` est après le dernier. Un `epoch` plus grand que
+  celui connu impose de refaire `room.join` (le serveur répond `full`). Voir la règle de reprise du client.
+- Quand `correct` atteint `paintableCells`, le serveur ferme la salle en `COMPLETED` (événement
+  `room.completed`) et les commandes suivantes répondent `ROOM_CLOSED`.

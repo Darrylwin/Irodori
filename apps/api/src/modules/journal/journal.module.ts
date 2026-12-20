@@ -15,6 +15,6 @@ import { RedisRunGuard } from './redis-run-guard.js';
     RedisRunGuard,
     JournalLifecycle,
   ],
-  exports: [JournalFlusher, JournalReader],
+  exports: [JournalFlusher, JournalReader, RebuildService],
 })
 export class JournalModule {}

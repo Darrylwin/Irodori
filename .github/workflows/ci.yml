@@ -77,6 +77,7 @@ jobs:
       # PostgreSQL containers are started by the tests (testcontainers) and the real
       # migrations are applied on an empty database each time, constraints included.
       - run: npm run test:integration
+      - run: npm run test:e2e
 
   modules:
     name: Module boundaries
