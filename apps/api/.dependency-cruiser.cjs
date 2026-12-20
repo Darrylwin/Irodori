@@ -45,11 +45,12 @@ module.exports = {
       name: 'rooms-allowed-modules',
       severity: 'error',
       comment:
-        "rooms dépend de engine, presence, invites, users et auth (session invité créée à l acceptation d'un lien).",
+        'rooms dépend de engine, presence, invites, users, auth (session invité) et journal (drainage, reprise et lecture du journal à la fermeture, ADR 022).',
       from: { path: '^src/modules/rooms/' },
       to: {
         path: '^src/modules/',
-        pathNot: '^src/modules/(rooms|engine|presence|invites|users|auth)/',
+        pathNot:
+          '^src/modules/(rooms|engine|presence|invites|users|auth|journal)/',
       },
     },
     {

@@ -378,6 +378,10 @@ describe('commands', () => {
       expect(row.status).toBe('COMPLETED');
     });
 
+    await vi.waitFor(async () => {
+      expect(await redis().sismember('rooms:active', roomId)).toBe(0);
+    });
+
     const refused = await client.paint([[cell(0).index, 2]]);
     expect(refused).toMatchObject({ ok: false, code: 'ROOM_CLOSED' });
   });

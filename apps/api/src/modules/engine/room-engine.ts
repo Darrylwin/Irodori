@@ -388,6 +388,60 @@ export class RoomEngine {
     return (await this.redis.client.exists(roomKeys(roomId).meta)) === 1;
   }
 
+  /** Rooms of the active set whose live state is no longer ACTIVE: their closing did not finish. */
+  async interruptedClosures(): Promise<string[]> {
+    const interrupted: string[] = [];
+    for (const roomId of await this.redis.client.smembers(ACTIVE_ROOMS_KEY)) {
+      const status = await this.redis.client.hget(
+        roomKeys(roomId).meta,
+        'status',
+      );
+      if (status !== null && status !== 'ACTIVE') interrupted.push(roomId);
+    }
+    return interrupted;
+  }
+
+  /**
+   * Last step of the closing of a room: every key of the room expires after
+   * ROOM_REDIS_TTL_AFTER_CLOSE_S, then the room leaves the active set (last, so
+   * that an interrupted release is done again). Refuses a room that is ACTIVE.
+   */
+  async release(roomId: string): Promise<void> {
+    await this.queue.run(roomId, async () => {
+      const keys = roomKeys(roomId);
+      const client = this.redis.client;
+      const status = await client.hget(keys.meta, 'status');
+      if (status === 'ACTIVE') {
+        throw new Error(
+          `Room ${roomId} is still active: it cannot be released`,
+        );
+      }
+      if (status !== null) {
+        const names = [
+          keys.meta,
+          keys.grid,
+          keys.target,
+          keys.cellSeq,
+          keys.events,
+          keys.presence,
+          keys.absent,
+        ];
+        for (const pattern of keys.participantPatterns()) {
+          names.push(...(await this.scanKeys(pattern)));
+        }
+        const transaction = client.multi();
+        for (const name of names) {
+          transaction.expire(
+            name,
+            this.config.values.ROOM_REDIS_TTL_AFTER_CLOSE_S,
+          );
+        }
+        execValues(await transaction.exec(), 'Room release');
+      }
+      await client.srem(ACTIVE_ROOMS_KEY, roomId);
+    });
+  }
+
   /**
    * Brings the live state of a room back after Redis restarted, inside the
    * queue of the room. `prepare` runs first (PostgreSQL: the epoch is
@@ -544,20 +598,26 @@ export class RoomEngine {
 
   /** Removes the undo stacks, gestures, last cells and command memory of a room. */
   private async deleteParticipantKeys(roomId: string): Promise<void> {
-    const client = this.redis.client;
     for (const pattern of roomKeys(roomId).participantPatterns()) {
-      let cursor = '0';
-      do {
-        const [next, found] = await client.scan(
-          cursor,
-          'MATCH',
-          pattern,
-          'COUNT',
-          200,
-        );
-        if (found.length > 0) await client.del(...found);
-        cursor = next;
-      } while (cursor !== '0');
+      const found = await this.scanKeys(pattern);
+      if (found.length > 0) await this.redis.client.del(...found);
     }
+  }
+
+  private async scanKeys(pattern: string): Promise<string[]> {
+    const found: string[] = [];
+    let cursor = '0';
+    do {
+      const [next, batch] = await this.redis.client.scan(
+        cursor,
+        'MATCH',
+        pattern,
+        'COUNT',
+        200,
+      );
+      found.push(...batch);
+      cursor = next;
+    } while (cursor !== '0');
+    return found;
   }
 }

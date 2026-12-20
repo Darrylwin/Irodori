@@ -93,6 +93,7 @@ réponse (`NOT_A_MEMBER`).
 | `POST /v1/rooms/join`                              | compte         | `{ code }`                                       | 201 `{ room, participant }`                   |
 | `GET /v1/rooms/mine`                               | oui            | `?status=active\|closed&cursor=&limit=` (1 à 50) | 200 `{ items: RoomSummaryDto[], nextCursor }` |
 | `GET /v1/rooms/:id`                                | membre         |                                                  | 200 `RoomDto`                                 |
+| `GET /v1/rooms/:id/result`                         | membre ou LEFT |                                                  | 200 `RoomResultDto`                           |
 | `POST /v1/rooms/:id/rejoin`                        | membre ou LEFT |                                                  | 200 `{ room, participant }`                   |
 | `POST /v1/rooms/:id/leave`                         | membre         |                                                  | 204                                           |
 | `POST /v1/rooms/:id/end`                           | hôte           |                                                  | 204                                           |
@@ -123,6 +124,16 @@ type InviteDto = {
   maxUses: number | null; useCount: number; createdAt: string;
 };
 type InvitePreviewDto = { puzzleTitle: string; memberCount: number; maxPlayers: number; status: RoomDto['status'] };
+
+type ParticipantStatsDto = {
+  participantId: string; displayName: string; kind: 'HUMAN' | 'BOT'; colorSlot: number;
+  cellsPainted: number; cellsCorrect: number; actions: number; undos: number;
+};
+type RoomResultDto = {
+  room: RoomDto; grid: string; correctCells: number; paintableCells: number;
+  stats: ParticipantStatsDto[] | null;   // null tant que le bilan n'est pas calculé
+  journalAvailable: boolean;             // false une fois le journal purgé (plus de timelapse)
+};
 ```
 
 Règles :
@@ -220,5 +231,11 @@ type JoinAck =
   accusé `RATE_LIMITED`. Plus de 20 dépassements en 10 secondes : déconnexion.
 - **Côté client** : un `evt` est appliqué si `(epoch, seq)` est après le dernier. Un `epoch` plus grand que
   celui connu impose de refaire `room.join` (le serveur répond `full`). Voir la règle de reprise du client.
-- Quand `correct` atteint `paintableCells`, le serveur ferme la salle en `COMPLETED` (événement
-  `room.completed`) et les commandes suivantes répondent `ROOM_CLOSED`.
+- **Fin** : `POST /end` ferme la salle (`ENDED`). La réponse n'arrive qu'une fois la fermeture terminée (journal
+  copié en base, snapshot FINAL, bilan). Une salle fermée est en lecture seule. Une salle déjà fermée :
+  `ROOM_CLOSED`. Une salle absente du serveur de temps réel mais ACTIVE est reprise avant d'être fermée.
+- **Résultat** : `GET /result` renvoie la grille finale (snapshot FINAL) et le bilan par participant (humains et bot,
+  y compris ceux qui sont partis ou ont été exclus). Salle encore ACTIVE : `ROOM_NOT_CLOSED`. Un participant LEFT
+  peut lire le résultat, un REMOVED non. `cellsPainted` compte les cases écrites par les événements de peinture,
+  `actions` les gestes distincts, `undos` les annulations. `cellsCorrect` compte les cases justes de la grille finale
+  dont le participant est le dernier auteur (une annulation rend la case à l'auteur d'avant le geste annulé).

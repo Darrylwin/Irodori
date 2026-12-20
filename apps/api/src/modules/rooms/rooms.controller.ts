@@ -18,6 +18,7 @@ import type {
   JoinedRoomDto,
   MyRoomsPageDto,
   RoomDto,
+  RoomResultDto,
 } from '../../protocol/dto.js';
 import {
   createInviteBodySchema,
@@ -78,6 +79,13 @@ export class RoomsController {
   @Get(':id')
   get(@Param('id', uuidParam()) id: string): Promise<RoomDto> {
     return this.rooms.getRoom(id);
+  }
+
+  @AllowLeftMember()
+  @UseGuards(RoomMemberGuard)
+  @Get(':id/result')
+  result(@Param('id', uuidParam()) id: string): Promise<RoomResultDto> {
+    return this.rooms.getResult(id);
   }
 
   @AllowLeftMember()

@@ -14,6 +14,7 @@ import type {
   JoinedRoomDto,
   MyRoomsPageDto,
   RoomDto,
+  RoomResultDto,
 } from '../../protocol/dto.js';
 import type {
   AcceptInviteBody,
@@ -45,6 +46,7 @@ import {
   toRoomDto,
   toRoomSummaryDto,
 } from './room.mapper.js';
+import { RESULT_SELECT, toRoomResultDto } from './room-result.mapper.js';
 
 const MAX_HOSTED_ACTIVE_ROOMS = 5;
 const MAX_CODE_ATTEMPTS = 5;
@@ -217,6 +219,18 @@ export class RoomsService {
 
   getRoom(roomId: string): Promise<RoomDto> {
     return this.roomDto(roomId);
+  }
+
+  async getResult(roomId: string): Promise<RoomResultDto> {
+    const room = await this.roomDto(roomId);
+    if (room.status === 'ACTIVE') {
+      throw new AppError('ROOM_NOT_CLOSED', 'The room is still being played');
+    }
+    const row = await this.prisma.room.findUniqueOrThrow({
+      where: { id: roomId },
+      select: RESULT_SELECT,
+    });
+    return toRoomResultDto(room, row);
   }
 
   async listMine(

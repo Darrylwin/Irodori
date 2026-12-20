@@ -788,7 +788,10 @@ describe('POST /v1/rooms/:id/end', () => {
     expect(retentionDays).toBe(30);
 
     expect((await engine.snapshot(room.id)).status).toBe('ENDED');
-    const last = (await readEvents(room.id)).at(-1);
+    const last = await testApp.prisma.roomEvent.findFirst({
+      where: { roomId: room.id },
+      orderBy: { seq: 'desc' },
+    });
     expect(last).toMatchObject({
       type: 'ROOM_ENDED',
       participantId: participant.id,
