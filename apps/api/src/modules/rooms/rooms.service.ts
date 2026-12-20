@@ -39,6 +39,7 @@ import {
   type Admitted,
   RoomMembershipService,
 } from './room-membership.service.js';
+import { RESULT_SELECT, toRoomResultDto } from './room-result.mapper.js';
 import {
   PARTICIPATION_WITH_ROOM,
   ROOM_WITH_MEMBERS,
@@ -46,11 +47,16 @@ import {
   toRoomDto,
   toRoomSummaryDto,
 } from './room.mapper.js';
-import { RESULT_SELECT, toRoomResultDto } from './room-result.mapper.js';
 
 const MAX_HOSTED_ACTIVE_ROOMS = 5;
 const MAX_CODE_ATTEMPTS = 5;
 const DEFAULT_PAGE_SIZE = 20;
+
+export interface BotSeat {
+  participantId: string;
+  /** False when the bot was already seated. */
+  seated: boolean;
+}
 
 @Injectable()
 export class RoomsService {
@@ -286,29 +292,17 @@ export class RoomsService {
   // -------------------------------------------------------------------------
 
   async leave(roomId: string, userId: string): Promise<void> {
-    const result = await this.prisma.$transaction((tx) =>
-      this.membership.leave(tx, roomId, userId),
-    );
-    if (!result.changed) return;
+    await this.leaveWith(roomId, userId, 'LEFT');
+  }
 
-    const events: PendingEvent[] = [
-      {
-        type: 'MEMBER_LEFT',
-        participantId: result.participant.id,
-        payload: { reason: 'LEFT' },
-      },
-    ];
-    if (result.newHost !== null) {
-      events.push({
-        type: 'HOST_CHANGED',
-        participantId: result.newHost.id,
-        payload: {
-          previousHostId: result.participant.id,
-          reason: 'HOST_LEFT',
-        },
-      });
-    }
-    await this.events.publish(roomId, events);
+  /** A human who stayed absent too long leaves the room (member.left, reason TIMEOUT). */
+  async timeoutMember(roomId: string, participantId: string): Promise<void> {
+    const row = await this.prisma.roomParticipant.findFirst({
+      where: { id: participantId, roomId, kind: 'HUMAN', status: 'ACTIVE' },
+      select: { userId: true },
+    });
+    if (row === null || row.userId === null) return;
+    await this.leaveWith(roomId, row.userId, 'TIMEOUT');
   }
 
   async removeMember(
@@ -330,6 +324,74 @@ export class RoomsService {
 
   async end(roomId: string, hostParticipantId: string): Promise<void> {
     await this.lifecycle.close(roomId, 'ENDED', hostParticipantId);
+  }
+
+  // -------------------------------------------------------------------------
+  //  Host, bot
+  // -------------------------------------------------------------------------
+
+  /** The role of an absent host goes to a connected player. False when nothing changed. */
+  async handOverHost(
+    roomId: string,
+    hostParticipantId: string,
+    connectedIds: readonly string[],
+  ): Promise<boolean> {
+    const result = await this.prisma.$transaction((tx) =>
+      this.membership.handOverHost(tx, roomId, hostParticipantId, connectedIds),
+    );
+    if (result === null) return false;
+    await this.events.publish(roomId, [
+      {
+        type: 'HOST_CHANGED',
+        participantId: result.next.id,
+        payload: {
+          previousHostId: result.previous.id,
+          reason: 'HOST_TIMEOUT',
+        },
+      },
+    ]);
+    return true;
+  }
+
+  /** Seats the bot and announces it (member.joined, then bot.activated). */
+  async seatBot(
+    roomId: string,
+    replacesParticipantId: string,
+    zone: { cx: number; cy: number; radius: number },
+  ): Promise<BotSeat> {
+    const seating = await this.prisma.$transaction((tx) =>
+      this.membership.activateBot(tx, roomId),
+    );
+    const { participant, outcome } = seating;
+    if (outcome === 'unchanged') {
+      return { participantId: participant.id, seated: false };
+    }
+    // ASSUMPTION: member.joined is also sent when the bot comes back (rejoined: true),
+    // so that clients list it again.
+    await this.events.publish(roomId, [
+      this.joinedEvent(participant, outcome),
+      {
+        type: 'BOT_ACTIVATED',
+        participantId: participant.id,
+        payload: { replacesParticipantId, zone },
+      },
+    ]);
+    return { participantId: participant.id, seated: true };
+  }
+
+  /** The bot leaves its seat. False when no bot was seated. */
+  async dismissBot(
+    roomId: string,
+    reason: 'PLAYER_RETURNED' | 'PLAYER_LEFT',
+  ): Promise<boolean> {
+    const bot = await this.prisma.$transaction((tx) =>
+      this.membership.deactivateBot(tx, roomId),
+    );
+    if (bot === null) return false;
+    await this.events.publish(roomId, [
+      { type: 'BOT_DEACTIVATED', participantId: bot.id, payload: { reason } },
+    ]);
+    return true;
   }
 
   // -------------------------------------------------------------------------
@@ -362,6 +424,36 @@ export class RoomsService {
   // -------------------------------------------------------------------------
   //  Internals
   // -------------------------------------------------------------------------
+
+  private async leaveWith(
+    roomId: string,
+    userId: string,
+    reason: 'LEFT' | 'TIMEOUT',
+  ): Promise<void> {
+    const result = await this.prisma.$transaction((tx) =>
+      this.membership.leave(tx, roomId, userId),
+    );
+    if (!result.changed) return;
+
+    const events: PendingEvent[] = [
+      {
+        type: 'MEMBER_LEFT',
+        participantId: result.participant.id,
+        payload: { reason },
+      },
+    ];
+    if (result.newHost !== null) {
+      events.push({
+        type: 'HOST_CHANGED',
+        participantId: result.newHost.id,
+        payload: {
+          previousHostId: result.participant.id,
+          reason: reason === 'LEFT' ? 'HOST_LEFT' : 'HOST_TIMEOUT',
+        },
+      });
+    }
+    await this.events.publish(roomId, events);
+  }
 
   /**
    * Creates the room and its host. The user row is locked, so two creations at

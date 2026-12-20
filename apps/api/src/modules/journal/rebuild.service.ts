@@ -112,6 +112,7 @@ export class RebuildService {
 
     return {
       puzzleId,
+      status: replayer.closingStatus ?? 'ACTIVE',
       width: puzzle.width,
       height: puzzle.height,
       colorCount: puzzle.colorCount,

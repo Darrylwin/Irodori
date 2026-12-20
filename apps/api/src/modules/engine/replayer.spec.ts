@@ -51,4 +51,13 @@ describe('Replayer', () => {
       replayer.apply(painted(3, [[2, 1]]));
     }).toThrow(RangeError);
   });
+
+  it('remembers the status that a closing event announced', () => {
+    const replayer = new Replayer(2);
+    expect(replayer.closingStatus).toBeUndefined();
+    replayer.apply({ seq: 1, type: 'MEMBER_JOINED', payload: {} });
+    expect(replayer.closingStatus).toBeUndefined();
+    replayer.apply({ seq: 2, type: 'ROOM_ENDED', payload: {} });
+    expect(replayer.closingStatus).toBe('ENDED');
+  });
 });

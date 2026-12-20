@@ -53,6 +53,16 @@ describe('parseEnv', () => {
       /JOURNAL_ENABLED/,
     );
   });
+
+  it('starts the bot and the jobs by default and lets them be switched off', () => {
+    expect(parseEnv(validEnv).JOBS_ENABLED).toBe(true);
+    expect(parseEnv({ ...validEnv, JOBS_ENABLED: 'false' }).JOBS_ENABLED).toBe(
+      false,
+    );
+    expect(() => parseEnv({ ...validEnv, JOBS_ENABLED: 'no' })).toThrow(
+      /JOBS_ENABLED/,
+    );
+  });
 });
 
 describe('TRUST_PROXY', () => {

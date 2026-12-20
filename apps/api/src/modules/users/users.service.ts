@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { User } from '@prisma/client';
+import { ANONYMIZED_DISPLAY_NAME } from '../../common/anonymized-display-name.js';
 import { AppError } from '../../common/errors.js';
 import type { DbClient } from '../../infra/prisma/db-client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
@@ -7,7 +8,7 @@ import type { UserDto } from '../../protocol/dto.js';
 import { toUserDto } from './user.mapper.js';
 import { SessionDenylist } from '../../infra/redis/session-denylist.js';
 
-export const ANONYMIZED_DISPLAY_NAME = 'Joueur anonyme';
+export { ANONYMIZED_DISPLAY_NAME };
 
 /** A user row is never deleted: rooms and the journal reference it. */
 @Injectable()

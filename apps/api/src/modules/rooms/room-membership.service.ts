@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma, RoomParticipant, RoomStatus } from '@prisma/client';
 import { AppError } from '../../common/errors.js';
-import { firstFreeSlot, resolveDisplayName } from './display-name.js';
+import {
+  BOT_DISPLAY_NAME,
+  firstFreeSlot,
+  resolveDisplayName,
+} from './display-name.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -23,6 +27,16 @@ export interface Admitted {
   participant: RoomParticipant;
   outcome: AdmissionOutcome;
   becameHost: boolean;
+}
+
+export interface BotSeating {
+  participant: RoomParticipant;
+  outcome: AdmissionOutcome;
+}
+
+export interface HostHandOver {
+  previous: RoomParticipant;
+  next: RoomParticipant;
 }
 
 export interface AdmitInput {
@@ -170,9 +184,8 @@ export class RoomMembershipService {
   }
 
   /**
-   * ASSUMPTION: without the presence service, the successor is the ACTIVE human
-   * who joined first (the rule of "connected for the longest time" needs
-   * presence). No candidate: the room stays without host until someone comes.
+   * ASSUMPTION: the successor of a host who leaves is the ACTIVE human who
+   * joined first. No candidate: the room stays without host until someone comes.
    */
   async transferHost(tx: Tx, roomId: string): Promise<RoomParticipant | null> {
     const successor = await tx.roomParticipant.findFirst({
@@ -184,6 +197,104 @@ export class RoomMembershipService {
       where: { id: successor.id },
       data: { role: 'HOST' },
     });
+  }
+
+  /**
+   * The bot takes a seat that is not counted in max_players. One row per room,
+   * reused at every activation (the database allows a single one).
+   */
+  async activateBot(tx: Tx, roomId: string): Promise<BotSeating> {
+    await this.lockOpenRoom(tx, roomId);
+    const existing = await tx.roomParticipant.findFirst({
+      where: { roomId, kind: 'BOT' },
+    });
+    if (existing?.status === 'ACTIVE') {
+      return { participant: existing, outcome: 'unchanged' };
+    }
+
+    const used = (await this.activeMembers(tx, roomId)).map(
+      (member) => member.colorSlot,
+    );
+    if (existing === null) {
+      const participant = await tx.roomParticipant.create({
+        data: {
+          roomId,
+          userId: null,
+          kind: 'BOT',
+          role: 'PLAYER',
+          displayName: BOT_DISPLAY_NAME,
+          colorSlot: firstFreeSlot(used),
+          joinMethod: 'BOT',
+        },
+      });
+      return { participant, outcome: 'created' };
+    }
+    const participant = await tx.roomParticipant.update({
+      where: { id: existing.id },
+      data: {
+        status: 'ACTIVE',
+        leftAt: null,
+        lastSeenAt: new Date(),
+        colorSlot: used.includes(existing.colorSlot)
+          ? firstFreeSlot(used)
+          : existing.colorSlot,
+      },
+    });
+    return { participant, outcome: 'reactivated' };
+  }
+
+  /** The seated bot leaves. Null when no bot is seated. */
+  async deactivateBot(tx: Tx, roomId: string): Promise<RoomParticipant | null> {
+    await this.lockOpenRoom(tx, roomId);
+    const bot = await tx.roomParticipant.findFirst({
+      where: { roomId, kind: 'BOT', status: 'ACTIVE' },
+    });
+    if (bot === null) return null;
+    return tx.roomParticipant.update({
+      where: { id: bot.id },
+      data: { status: 'LEFT', leftAt: new Date() },
+    });
+  }
+
+  /**
+   * The host was absent too long: the role goes to the human, among the
+   * connected `candidateIds`, who joined the room first (the presence does not
+   * keep the instant of a connection). The old host stays a player. Null when
+   * the host changed meanwhile or nobody qualifies.
+   */
+  async handOverHost(
+    tx: Tx,
+    roomId: string,
+    hostId: string,
+    candidateIds: readonly string[],
+  ): Promise<HostHandOver | null> {
+    await this.lockOpenRoom(tx, roomId);
+    const host = await tx.roomParticipant.findFirst({
+      where: { id: hostId, roomId, role: 'HOST', status: 'ACTIVE' },
+    });
+    if (host === null) return null;
+    const next = await tx.roomParticipant.findFirst({
+      where: {
+        roomId,
+        id: { in: Array.from(candidateIds) },
+        kind: 'HUMAN',
+        status: 'ACTIVE',
+        role: 'PLAYER',
+      },
+      orderBy: [{ joinedAt: 'asc' }, { id: 'asc' }],
+    });
+    if (next === null) return null;
+
+    // The old host is demoted first: the database allows a single active host.
+    const previous = await tx.roomParticipant.update({
+      where: { id: host.id },
+      data: { role: 'PLAYER' },
+    });
+    const promoted = await tx.roomParticipant.update({
+      where: { id: next.id },
+      data: { role: 'HOST' },
+    });
+    return { previous, next: promoted };
   }
 
   private async lockOpenRoom(tx: Tx, roomId: string): Promise<LockedRoom> {

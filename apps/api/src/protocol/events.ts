@@ -53,6 +53,20 @@ export function isDrawingEvent(type: EventType): type is DrawingEventType {
   return type === 'CELLS_PAINTED' || type === 'ACTION_UNDONE';
 }
 
+/** The status that a closing event announces, undefined for every other event. */
+export function closingStatusOf(type: EventType): ClosingStatus | undefined {
+  switch (type) {
+    case 'ROOM_COMPLETED':
+      return 'COMPLETED';
+    case 'ROOM_ENDED':
+      return 'ENDED';
+    case 'ROOM_EXPIRED':
+      return 'EXPIRED';
+    default:
+      return undefined;
+  }
+}
+
 /** Public event, broadcast and returned by the API. `payload.prev` never appears in it. */
 export interface EventDto {
   v: typeof PROTOCOL_VERSION;

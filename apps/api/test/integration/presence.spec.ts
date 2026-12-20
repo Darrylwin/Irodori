@@ -68,4 +68,38 @@ describe('PresenceService', () => {
     await presence.refresh(second, []);
     expect(await presence.list(second)).toEqual([]);
   });
+
+  it('sweeps expired entries and notes the absence of the participants that are not connected', async () => {
+    const roomId = randomUUID();
+    await presence.connect(roomId, 'p1');
+    await testApp.redis.zadd(
+      roomKeys(roomId).presence,
+      Date.now() - 1000,
+      'p2',
+    );
+
+    const state = await presence.sweep(roomId, ['p1', 'p2', 'p3']);
+
+    expect(Array.from(state.present)).toEqual(['p1']);
+    expect(
+      Array.from(state.absentSince.keys()).sort((a, b) => a.localeCompare(b)),
+    ).toEqual(['p2', 'p3']);
+    expect(
+      await testApp.redis.zscore(roomKeys(roomId).presence, 'p2'),
+    ).toBeNull();
+
+    const first = state.absentSince.get('p3');
+    const again = await presence.sweep(roomId, ['p3'], Date.now() + 5_000);
+    expect(again.absentSince.get('p3')).toBe(first);
+  });
+
+  it('tells whether a participant is connected at a given instant', async () => {
+    const roomId = randomUUID();
+    await presence.connect(roomId, 'p1');
+    expect(await presence.isPresent(roomId, 'p1')).toBe(true);
+    expect(await presence.isPresent(roomId, 'p1', Date.now() + 3_600_000)).toBe(
+      false,
+    );
+    expect(await presence.isPresent(roomId, 'p2')).toBe(false);
+  });
 });

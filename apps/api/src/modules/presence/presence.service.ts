@@ -4,6 +4,13 @@ import { execValues } from '../../infra/redis/exec-results.js';
 import { RedisService } from '../../infra/redis/redis.service.js';
 import { roomKeys } from '../../infra/redis/room-keys.js';
 
+export interface PresenceState {
+  /** Participants with a live connection. */
+  present: ReadonlySet<string>;
+  /** Start of the absence of the asked participants that are not connected. */
+  absentSince: ReadonlyMap<string, number>;
+}
+
 /**
  * Who is connected to a room. A ZSET holds the connected participants with the
  * instant their presence expires, so a process that dies leaves nothing that
@@ -68,6 +75,51 @@ export class PresenceService {
       `(${Date.now()}`,
       '+inf',
     );
+  }
+
+  /** Whether the participant has a live connection at `now`. */
+  async isPresent(
+    roomId: string,
+    participantId: string,
+    now: number = Date.now(),
+  ): Promise<boolean> {
+    const score = await this.redis.client.zscore(
+      roomKeys(roomId).presence,
+      participantId,
+    );
+    return score !== null && Number(score) > now;
+  }
+
+  /**
+   * Drops the expired entries, notes the start of the absence of every asked
+   * participant that is not connected (kept if already noted), and tells who
+   * is connected and since when the others are absent.
+   */
+  async sweep(
+    roomId: string,
+    participantIds: readonly string[],
+    now: number = Date.now(),
+  ): Promise<PresenceState> {
+    const keys = roomKeys(roomId);
+    await this.redis.client.zremrangebyscore(keys.presence, '-inf', now);
+    const present = new Set(
+      await this.redis.client.zrange(keys.presence, 0, -1),
+    );
+
+    const missing = participantIds.filter((id) => !present.has(id));
+    const absentSince = new Map<string, number>();
+    if (missing.length > 0) {
+      const transaction = this.redis.client.multi();
+      for (const id of missing) transaction.hsetnx(keys.absent, id, now);
+      execValues(await transaction.exec(), 'Presence sweep');
+
+      const stored = await this.redis.client.hgetall(keys.absent);
+      for (const id of missing) {
+        const since = Number(stored[id]);
+        if (Number.isFinite(since)) absentSince.set(id, since);
+      }
+    }
+    return { present, absentSince };
   }
 
   private expiry(): number {

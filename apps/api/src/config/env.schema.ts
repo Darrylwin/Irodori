@@ -29,6 +29,12 @@ const trustProxySchema = z
       .filter((entry) => entry.length > 0);
   });
 
+const booleanFlag = (fallback: 'true' | 'false') =>
+  z
+    .enum(['true', 'false'])
+    .default(fallback)
+    .transform((value) => value === 'true');
+
 /**
  * Single source of configuration.
  * Every constant can be overridden by an environment variable of the same name.
@@ -54,16 +60,13 @@ export const envSchema = z.object({
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info'),
-  RATE_LIMIT_ENABLED: z
-    .enum(['true', 'false'])
-    .default('true')
-    .transform((value) => value === 'true'),
+  RATE_LIMIT_ENABLED: booleanFlag('true'),
   // Starts the Redis restart guard and the flush loop with the application.
   // Only the integration tests that drive the journal by hand switch it off.
-  JOURNAL_ENABLED: z
-    .enum(['true', 'false'])
-    .default('true')
-    .transform((value) => value === 'true'),
+  JOURNAL_ENABLED: booleanFlag('true'),
+  // Starts the bot and the periodic jobs with the application.
+  // Only the tests that drive them by hand switch it off.
+  JOBS_ENABLED: booleanFlag('true'),
 
   TRUST_PROXY: trustProxySchema,
   LOGIN_FAIL_LIMIT_PER_IP: positiveInt(5),

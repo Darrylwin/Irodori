@@ -19,12 +19,14 @@ import type {
   MyRoomsPageDto,
   RoomDto,
   RoomResultDto,
+  TimelapseDto,
 } from '../../protocol/dto.js';
 import {
   createInviteBodySchema,
   createRoomBodySchema,
   joinRoomBodySchema,
   listMyRoomsQuerySchema,
+  timelapseQuerySchema,
   uuidParamSchema,
 } from '../../protocol/rooms.schemas.js';
 import type {
@@ -32,12 +34,14 @@ import type {
   CreateRoomBody,
   JoinRoomBody,
   ListMyRoomsQuery,
+  TimelapseQuery,
 } from '../../protocol/rooms.schemas.js';
 import { AccountOnlyGuard } from './account-only.guard.js';
 import { AllowLeftMember, CurrentMember } from './room-access.js';
 import type { Membership } from './room-access.js';
 import { RoomHostGuard } from './room-host.guard.js';
 import { RoomMemberGuard } from './room-member.guard.js';
+import { RoomTimelapseService } from './room-timelapse.service.js';
 import { RoomsService } from './rooms.service.js';
 
 const MINUTE_MS = 60_000;
@@ -45,7 +49,10 @@ const uuidParam = () => new ZodValidationPipe(uuidParamSchema);
 
 @Controller('rooms')
 export class RoomsController {
-  constructor(private readonly rooms: RoomsService) {}
+  constructor(
+    private readonly rooms: RoomsService,
+    private readonly timelapse: RoomTimelapseService,
+  ) {}
 
   @Post()
   create(
@@ -86,6 +93,16 @@ export class RoomsController {
   @Get(':id/result')
   result(@Param('id', uuidParam()) id: string): Promise<RoomResultDto> {
     return this.rooms.getResult(id);
+  }
+
+  @AllowLeftMember()
+  @UseGuards(RoomMemberGuard)
+  @Get(':id/timelapse')
+  replay(
+    @Param('id', uuidParam()) id: string,
+    @Query(new ZodValidationPipe(timelapseQuerySchema)) query: TimelapseQuery,
+  ): Promise<TimelapseDto> {
+    return this.timelapse.read(id, query);
   }
 
   @AllowLeftMember()

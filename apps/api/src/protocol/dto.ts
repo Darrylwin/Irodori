@@ -1,3 +1,5 @@
+import type { EventDto } from './events.js';
+
 export interface UserDto {
   id: string;
   kind: 'GUEST' | 'ACCOUNT';
@@ -123,6 +125,14 @@ export interface RoomResultDto {
   grid: string;
   correctCells: number;
   paintableCells: number;
+  /** Null while the summary is not computed yet. */
   stats: ParticipantStatsDto[] | null;
   journalAvailable: boolean;
+}
+
+export interface TimelapseDto {
+  /** Only cells.painted and action.undone, in the order of seq. */
+  events: EventDto[];
+  /** Pass it as `afterSeq` to read the next page, null at the end. */
+  nextSeq: number | null;
 }

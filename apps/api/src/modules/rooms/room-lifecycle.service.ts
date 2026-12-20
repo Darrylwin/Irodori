@@ -4,9 +4,10 @@ import { AppError } from '../../common/errors.js';
 import { decodeGrid } from '../../common/grid-codec.js';
 import { ConfigService } from '../../config/config.service.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
-import type {
-  AppendableEventType,
-  ClosingStatus,
+import {
+  type AppendableEventType,
+  type ClosingStatus,
+  closingStatusOf,
 } from '../../protocol/events.js';
 import { RoomEngine } from '../engine/room-engine.js';
 import { JournalFlusher } from '../journal/journal-flusher.js';
@@ -16,21 +17,11 @@ import { EMPTY_STATS, StatsAccumulator } from './room-stats.js';
 
 const DAY_MS = 86_400_000;
 
-const CLOSING_STATUSES = [
-  'COMPLETED',
-  'ENDED',
-  'EXPIRED',
-] as const satisfies readonly ClosingStatus[];
-
 const CLOSING_EVENT = {
   COMPLETED: 'ROOM_COMPLETED',
   ENDED: 'ROOM_ENDED',
   EXPIRED: 'ROOM_EXPIRED',
 } as const satisfies Record<ClosingStatus, AppendableEventType>;
-
-function statusOfClosingEvent(type: string): ClosingStatus | undefined {
-  return CLOSING_STATUSES.find((status) => CLOSING_EVENT[status] === type);
-}
 
 const closedRoom = () => new AppError('ROOM_CLOSED', 'The room is closed');
 
@@ -171,10 +162,7 @@ export class RoomLifecycleService {
       where: { roomId_seq: { roomId, seq: snapshot.seq } },
       select: { type: true, occurredAt: true },
     });
-    if (
-      closing === null ||
-      statusOfClosingEvent(closing.type) !== snapshot.status
-    ) {
+    if (closing === null || closingStatusOf(closing.type) !== snapshot.status) {
       throw new Error(
         `The journal of room ${roomId} does not end with its closing event`,
       );
