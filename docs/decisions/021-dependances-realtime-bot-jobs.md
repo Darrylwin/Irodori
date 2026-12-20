@@ -1,6 +1,6 @@
 # ADR 021 : dépendances des modules realtime, bot et jobs
 
-**Statut : Proposée**. Tranche en partie la question du §15 point 11 de la spécification.
+**Statut : Acceptée**. Tranche les dépendances de realtime, bot et jobs. Le drainage avant le snapshot FINAL est tranché par l'ADR de la tâche 12a.
 
 ## Contexte
 

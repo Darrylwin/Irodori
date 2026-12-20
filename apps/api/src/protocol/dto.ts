@@ -106,3 +106,23 @@ export interface MyRoomsPageDto {
   items: RoomSummaryDto[];
   nextCursor: string | null;
 }
+
+export interface ParticipantStatsDto {
+  participantId: string;
+  displayName: string;
+  kind: 'HUMAN' | 'BOT';
+  colorSlot: number;
+  cellsPainted: number;
+  cellsCorrect: number;
+  actions: number;
+  undos: number;
+}
+
+export interface RoomResultDto {
+  room: RoomDto;
+  grid: string;
+  correctCells: number;
+  paintableCells: number;
+  stats: ParticipantStatsDto[] | null;
+  journalAvailable: boolean;
+}

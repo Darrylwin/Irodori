@@ -112,3 +112,20 @@ Un rejet n'écrit jamais la clé. Elle est propre au participant et expire aprè
 `RoomEngine.activate` écrit `meta`, `grid`, `target` et ajoute la salle à `rooms:active` dans
 une seule transaction Redis, puis crée le groupe `persist` (`$`, `MKSTREAM`) s'il manque. Si
 `meta` existe déjà, rien n'est écrasé : seul le groupe est vérifié.
+
+## Fermeture d'une salle
+
+Séquence (ADR 022), dans cet ordre :
+
+1. événement de fin avec changement de statut, atomique dans Redis (plus aucune peinture possible) ;
+2. drainage du flush de la salle (attendu) ;
+3. une transaction PostgreSQL : `status`, `closed_at` (instant de l'événement de fin), `correct_cells`,
+   `journal_expires_at`, snapshot FINAL lu dans Redis. Elle refuse si `persisted_seq` n'est pas égal au `seq` du
+   snapshot ;
+4. bilan par participant dans `room_participants.stats` : `{ cellsPainted, cellsCorrect, actions, undos }`, calculé
+   en relisant le journal et le snapshot FINAL (sans Redis) ;
+5. toutes les clés Redis de la salle expirent après `ROOM_REDIS_TTL_AFTER_CLOSE_S`, puis la salle sort de
+   `rooms:active` (en dernier).
+
+Les étapes 2 à 5 sont idempotentes. La salle reste dans `rooms:active` jusqu'à l'étape 5 : au démarrage, toute salle
+de cet ensemble dont l'état Redis n'est plus ACTIVE est finalisée. `stats` est `null` avant l'étape 4.
