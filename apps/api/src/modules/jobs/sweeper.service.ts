@@ -8,6 +8,7 @@ import { PeriodicLoop } from '../../common/periodic-loop.js';
 import { ConfigService } from '../../config/config.service.js';
 import { RoomLifecycleService } from '../rooms/room-lifecycle.service.js';
 import { MaintenanceService } from './maintenance.service.js';
+import { MetricsService } from './metrics.service.js';
 import { RoomSweepService } from './room-sweep.service.js';
 
 const HOUR_MS = 3_600_000;
@@ -25,6 +26,7 @@ export class SweeperService implements OnApplicationBootstrap, OnModuleDestroy {
     private readonly config: ConfigService,
     private readonly roomSweep: RoomSweepService,
     private readonly maintenance: MaintenanceService,
+    private readonly metrics: MetricsService,
     private readonly lifecycle: RoomLifecycleService,
     private readonly logger: PinoLogger,
   ) {
@@ -59,6 +61,7 @@ export class SweeperService implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   async runSlow(now: number): Promise<void> {
+    await this.attempt('metrics', () => this.metrics.sample(now));
     await this.attempt('idle rooms', () =>
       this.maintenance.expireIdleRooms(now),
     );

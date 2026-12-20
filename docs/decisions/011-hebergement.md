@@ -1,6 +1,6 @@
 # ADR 011 : hébergement
 
-**Statut : Ouverte**
+**Statut : Remplacée par l'ADR 024**
 
 ## Critères imposés par les ADR précédents
 

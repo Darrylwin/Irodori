@@ -74,7 +74,7 @@ export type CursorMessage = z.output<typeof cursorMessageSchema>;
 //  Acknowledgements
 // ---------------------------------------------------------------------------
 
-const participantDtoSchema = z.strictObject({
+export const participantDtoSchema = z.strictObject({
   id: z.string(),
   kind: z.enum(['HUMAN', 'BOT']),
   role: z.enum(['HOST', 'PLAYER']),

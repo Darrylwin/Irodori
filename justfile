@@ -46,5 +46,13 @@ api-db-migrate:
 api-db-seed:
     npm --prefix apps/api run db:seed
 
+# Régénère contracts/openapi.json depuis les schémas zod
+api-openapi:
+    npm --prefix apps/api run openapi:generate
+
+# Test de charge contre un serveur lancé (docker compose up --build), voir le README
+api-load:
+    npm --prefix apps/api run load
+
 # Tout ce que la CI exécutera côté API
 check: api-format-check api-lint api-typecheck api-deps api-test api-test-e2e api-build
