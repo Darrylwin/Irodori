@@ -53,14 +53,32 @@ module.exports = {
       },
     },
     {
-      name: 'realtime-bot-jobs-allowed-modules',
+      name: 'presence-isolated',
       severity: 'error',
-      comment: 'realtime, bot et jobs dépendent de engine et presence.',
-      from: { path: '^src/modules/(realtime|bot|jobs)/' },
+      comment: 'presence ne dépend d aucun autre module (infra seulement).',
+      from: { path: '^src/modules/presence/' },
+      to: { path: '^src/modules/', pathNot: '^src/modules/presence/' },
+    },
+    {
+      name: 'realtime-allowed-modules',
+      severity: 'error',
+      comment:
+        'realtime dépend de engine, presence, rooms, journal et auth (ADR 021).',
+      from: { path: '^src/modules/realtime/' },
       to: {
         path: '^src/modules/',
-        pathNot:
-          '^src/modules/(engine|presence)/|^src/modules/(realtime|bot|jobs)/',
+        pathNot: '^src/modules/(realtime|engine|presence|rooms|journal|auth)/',
+      },
+    },
+    {
+      name: 'bot-jobs-allowed-modules',
+      severity: 'error',
+      comment:
+        'bot et jobs dépendent de engine, presence, rooms et journal (ADR 021).',
+      from: { path: '^src/modules/(bot|jobs)/' },
+      to: {
+        path: '^src/modules/',
+        pathNot: '^src/modules/(bot|jobs|engine|presence|rooms|journal)/',
       },
     },
   ],

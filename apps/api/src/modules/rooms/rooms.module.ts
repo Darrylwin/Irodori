@@ -26,5 +26,6 @@ import { RoomsService } from './rooms.service.js';
     RoomHostGuard,
     AccountOnlyGuard,
   ],
+  exports: [RoomsService, RoomLifecycleService],
 })
 export class RoomsModule {}

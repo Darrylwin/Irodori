@@ -9,6 +9,8 @@ describe('roomKeys', () => {
     expect(keys.target).toBe('room:{abc}:target');
     expect(keys.cellSeq).toBe('room:{abc}:cellseq');
     expect(keys.events).toBe('room:{abc}:events');
+    expect(keys.presence).toBe('room:{abc}:presence');
+    expect(keys.absent).toBe('room:{abc}:absent');
   });
 
   it('builds the keys of a participant', () => {
@@ -54,6 +56,8 @@ describe('roomKeys', () => {
       keys.target,
       keys.cellSeq,
       keys.events,
+      keys.presence,
+      keys.absent,
       keys.acts('p1'),
       keys.act('p1', 'g1'),
       keys.last('p1'),

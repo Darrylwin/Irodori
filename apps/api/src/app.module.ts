@@ -21,6 +21,7 @@ import {
 } from './common/logging.js';
 import { RoomsModule } from './modules/rooms/rooms.module.js';
 import { JournalModule } from './modules/journal/journal.module.js';
+import { RealtimeModule } from './modules/realtime/realtime.module.js';
 
 @Module({
   imports: [
@@ -60,6 +61,7 @@ import { JournalModule } from './modules/journal/journal.module.js';
     EngineModule,
     RoomsModule,
     JournalModule,
+    RealtimeModule,
     HealthModule,
   ],
   providers: [

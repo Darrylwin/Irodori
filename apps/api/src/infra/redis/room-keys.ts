@@ -28,6 +28,10 @@ export function roomKeys(roomId: string) {
     target: `${base}:target`,
     cellSeq: `${base}:cellseq`,
     events: `${base}:events`,
+    /** ZSET: member = participant id, score = the instant (ms) the presence expires. */
+    presence: `${base}:presence`,
+    /** HASH: participant id to the instant (ms) its absence started. */
+    absent: `${base}:absent`,
     acts: (participantId: string) =>
       `${base}:acts:${segment('participant id', participantId)}`,
     act: (participantId: string, actionId: string) =>

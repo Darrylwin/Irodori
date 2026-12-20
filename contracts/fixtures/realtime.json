@@ -1,0 +1,344 @@
+{
+  "commands": {
+    "room.join": {
+      "valid": [
+        {
+          "v": 1,
+          "roomId": "0192f0c2-7a3e-7d11-9c1b-5d1e0b7a1f00"
+        },
+        {
+          "v": 1,
+          "roomId": "0192f0c2-7a3e-7d11-9c1b-5d1e0b7a1f00",
+          "lastSeq": 120,
+          "epoch": 2
+        }
+      ],
+      "invalid": [
+        {
+          "v": 1
+        },
+        {
+          "v": 1,
+          "roomId": "not-a-uuid"
+        },
+        {
+          "v": 1,
+          "roomId": "0192f0c2-7a3e-7d11-9c1b-5d1e0b7a1f00",
+          "lastSeq": -1,
+          "epoch": 0
+        },
+        {
+          "v": 1,
+          "roomId": "0192f0c2-7a3e-7d11-9c1b-5d1e0b7a1f00",
+          "extra": true
+        },
+        {
+          "v": 2,
+          "roomId": "0192f0c2-7a3e-7d11-9c1b-5d1e0b7a1f00"
+        }
+      ]
+    },
+    "cells.paint": {
+      "valid": [
+        {
+          "v": 1,
+          "opId": "3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b",
+          "actionId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+          "cells": [
+            [
+              5,
+              2
+            ],
+            [
+              6,
+              1
+            ]
+          ]
+        }
+      ],
+      "invalid": [
+        {
+          "v": 1,
+          "opId": "3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b",
+          "actionId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+          "cells": []
+        },
+        {
+          "v": 1,
+          "opId": "3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b",
+          "actionId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+          "cells": [
+            [
+              1
+            ]
+          ]
+        },
+        {
+          "v": 1,
+          "opId": "3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b",
+          "actionId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+          "cells": [
+            [
+              -1,
+              2
+            ]
+          ]
+        },
+        {
+          "v": 1,
+          "opId": "x",
+          "actionId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+          "cells": [
+            [
+              1,
+              1
+            ]
+          ]
+        },
+        {
+          "v": 1,
+          "opId": "3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b",
+          "cells": [
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    "action.undo": {
+      "valid": [
+        {
+          "v": 1,
+          "opId": "3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b"
+        }
+      ],
+      "invalid": [
+        {
+          "v": 1
+        },
+        {
+          "v": 1,
+          "opId": "nope"
+        }
+      ]
+    },
+    "room.leave": {
+      "valid": [
+        {
+          "v": 1
+        }
+      ],
+      "invalid": [
+        {
+          "v": 1,
+          "x": 1
+        },
+        {}
+      ]
+    },
+    "cursor.move": {
+      "valid": [
+        {
+          "v": 1,
+          "i": 5
+        },
+        {
+          "v": 1,
+          "i": null
+        }
+      ],
+      "invalid": [
+        {
+          "v": 1,
+          "i": -1
+        },
+        {
+          "v": 1
+        },
+        {
+          "v": 1,
+          "i": "5"
+        }
+      ]
+    }
+  },
+  "acks": {
+    "room.join": [
+      {
+        "ok": true,
+        "participantId": "0192f0c2-7a3e-7d11-9c1b-5d1e0b7a1f01",
+        "epoch": 0,
+        "seq": 3,
+        "mode": "full",
+        "grid": "0000000000000000000000000000000000000000000000000000000000000000",
+        "room": {
+          "id": "0192f0c2-7a3e-7d11-9c1b-5d1e0b7a1f00",
+          "code": "AB3D9Z",
+          "mode": "COLOR_BY_NUMBERS",
+          "status": "ACTIVE",
+          "puzzleId": "0192f0c2-7a3e-7d11-9c1b-5d1e0b7a1f02",
+          "maxPlayers": 5,
+          "correctCells": 0,
+          "paintableCells": 52,
+          "epoch": 0,
+          "hostParticipantId": "0192f0c2-7a3e-7d11-9c1b-5d1e0b7a1f01",
+          "members": [
+            {
+              "id": "0192f0c2-7a3e-7d11-9c1b-5d1e0b7a1f01",
+              "kind": "HUMAN",
+              "role": "HOST",
+              "status": "ACTIVE",
+              "displayName": "Alice",
+              "colorSlot": 0,
+              "joinedAt": "2026-12-19T10:00:00.000Z"
+            }
+          ],
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "closedAt": null
+        },
+        "present": [
+          "0192f0c2-7a3e-7d11-9c1b-5d1e0b7a1f01"
+        ]
+      },
+      {
+        "ok": true,
+        "participantId": "0192f0c2-7a3e-7d11-9c1b-5d1e0b7a1f01",
+        "epoch": 0,
+        "seq": 4,
+        "mode": "delta",
+        "events": [
+          {
+            "v": 1,
+            "type": "cells.painted",
+            "seq": 4,
+            "epoch": 0,
+            "participantId": "0192f0c2-7a3e-7d11-9c1b-5d1e0b7a1f01",
+            "actionId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+            "occurredAt": 1766138400000,
+            "payload": {
+              "cells": [
+                [
+                  5,
+                  2
+                ]
+              ]
+            }
+          }
+        ],
+        "room": {
+          "id": "0192f0c2-7a3e-7d11-9c1b-5d1e0b7a1f00",
+          "code": "AB3D9Z",
+          "mode": "COLOR_BY_NUMBERS",
+          "status": "ACTIVE",
+          "puzzleId": "0192f0c2-7a3e-7d11-9c1b-5d1e0b7a1f02",
+          "maxPlayers": 5,
+          "correctCells": 1,
+          "paintableCells": 52,
+          "epoch": 0,
+          "hostParticipantId": null,
+          "members": [],
+          "createdAt": "2026-12-19T10:00:00.000Z",
+          "closedAt": null
+        },
+        "present": []
+      },
+      {
+        "ok": false,
+        "code": "NOT_A_MEMBER",
+        "message": "You are not a member of this room"
+      }
+    ],
+    "cells.paint": [
+      {
+        "ok": true,
+        "seq": 7
+      },
+      {
+        "ok": true,
+        "seq": null
+      },
+      {
+        "ok": false,
+        "code": "CELL_NOT_PAINTABLE",
+        "message": "The command was rejected: CELL_NOT_PAINTABLE"
+      }
+    ],
+    "action.undo": [
+      {
+        "ok": true,
+        "seq": 8,
+        "restored": 2
+      },
+      {
+        "ok": false,
+        "code": "NOTHING_TO_UNDO",
+        "message": "The command was rejected: NOTHING_TO_UNDO"
+      }
+    ],
+    "room.leave": [
+      {
+        "ok": true
+      }
+    ]
+  },
+  "messages": {
+    "evt": [
+      {
+        "v": 1,
+        "type": "cells.painted",
+        "seq": 7,
+        "epoch": 0,
+        "participantId": "0192f0c2-7a3e-7d11-9c1b-5d1e0b7a1f01",
+        "actionId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "occurredAt": 1766138400000,
+        "payload": {
+          "cells": [
+            [
+              5,
+              2
+            ],
+            [
+              6,
+              1
+            ]
+          ]
+        }
+      },
+      {
+        "v": 1,
+        "type": "room.completed",
+        "seq": 60,
+        "epoch": 1,
+        "participantId": null,
+        "actionId": null,
+        "occurredAt": 1766138500000,
+        "payload": {
+          "correctCells": 52,
+          "paintableCells": 52
+        }
+      }
+    ],
+    "presence": [
+      {
+        "v": 1,
+        "present": [
+          "0192f0c2-7a3e-7d11-9c1b-5d1e0b7a1f01"
+        ]
+      }
+    ],
+    "cursor": [
+      {
+        "v": 1,
+        "participantId": "0192f0c2-7a3e-7d11-9c1b-5d1e0b7a1f01",
+        "i": 12
+      },
+      {
+        "v": 1,
+        "participantId": "0192f0c2-7a3e-7d11-9c1b-5d1e0b7a1f01",
+        "i": null
+      }
+    ]
+  }
+}
