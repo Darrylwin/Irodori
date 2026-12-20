@@ -1,4 +1,6 @@
 import {
+  type ClosingStatus,
+  closingStatusOf,
   drawingCellsSchema,
   type EventType,
   isDrawingEvent,
@@ -16,11 +18,13 @@ export interface ReplayEvent {
  * ACTION_UNDONE are applied, in the order of seq: an event records a result,
  * so replaying needs no resolution logic.
  * `cellSeq` holds, for every cell, the seq of the last event that wrote it.
+ * `closingStatus` is the status that a closing event announced, if one was seen.
  */
 export class Replayer {
   readonly grid: Uint8Array;
   readonly cellSeq: Uint32Array;
   private last = 0;
+  private closed: ClosingStatus | undefined;
 
   constructor(private readonly cellCount: number) {
     this.grid = new Uint8Array(cellCount);
@@ -32,6 +36,10 @@ export class Replayer {
     return this.last;
   }
 
+  get closingStatus(): ClosingStatus | undefined {
+    return this.closed;
+  }
+
   apply(event: ReplayEvent): void {
     if (event.seq <= this.last) {
       throw new Error(
@@ -39,6 +47,8 @@ export class Replayer {
       );
     }
     this.last = event.seq;
+    const closing = closingStatusOf(event.type);
+    if (closing !== undefined) this.closed = closing;
     if (!isDrawingEvent(event.type)) return;
 
     const { cells } = drawingCellsSchema.parse(event.payload);

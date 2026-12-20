@@ -22,6 +22,7 @@ import {
 import { RoomsModule } from './modules/rooms/rooms.module.js';
 import { JournalModule } from './modules/journal/journal.module.js';
 import { RealtimeModule } from './modules/realtime/realtime.module.js';
+import { JobsModule } from './modules/jobs/jobs.module.js';
 
 @Module({
   imports: [
@@ -62,6 +63,7 @@ import { RealtimeModule } from './modules/realtime/realtime.module.js';
     RoomsModule,
     JournalModule,
     RealtimeModule,
+    JobsModule,
     HealthModule,
   ],
   providers: [

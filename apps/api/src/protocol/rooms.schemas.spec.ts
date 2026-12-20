@@ -4,6 +4,7 @@ import {
   createRoomBodySchema,
   joinRoomBodySchema,
   listMyRoomsQuerySchema,
+  timelapseQuerySchema,
 } from './rooms.schemas.js';
 
 const PUZZLE_ID = '0192f0c2-7a3e-7d11-9c1b-5d1e0b7a1f00';
@@ -108,5 +109,26 @@ describe('listMyRoomsQuerySchema', () => {
         .success,
     ).toBe(false);
     expect(listMyRoomsQuerySchema.safeParse({ page: '2' }).success).toBe(false);
+  });
+});
+
+describe('timelapseQuerySchema', () => {
+  it('accepts an empty query and turns the numbers into numbers', () => {
+    expect(timelapseQuerySchema.parse({})).toEqual({});
+    expect(
+      timelapseQuerySchema.parse({ afterSeq: '40', limit: '100' }),
+    ).toEqual({ afterSeq: 40, limit: 100 });
+  });
+
+  it.each([
+    { limit: '0' },
+    { limit: '2001' },
+    { limit: 'abc' },
+    { afterSeq: '-1' },
+    { afterSeq: '2147483648' },
+    { afterSeq: '' },
+    { page: '2' },
+  ])('refuses %j', (query) => {
+    expect(timelapseQuerySchema.safeParse(query).success).toBe(false);
   });
 });

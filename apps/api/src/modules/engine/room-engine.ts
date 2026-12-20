@@ -92,15 +92,13 @@ export interface EngineSnapshot {
 /** The live state of a room as the journal gives it back. */
 export interface RebuiltState {
   puzzleId: string;
+  status: ClosingStatus | 'ACTIVE';
   width: number;
   height: number;
   colorCount: number;
   paintableCells: number;
-  /** Target grid in the grid codec. */
   targetGrid: string;
-  /** Painted grid in the grid codec. */
   grid: string;
-  /** Seq of the last event that wrote each cell. */
   cellSeq: Uint32Array;
   correct: number;
 }
@@ -401,6 +399,19 @@ export class RoomEngine {
     return interrupted;
   }
 
+  /** Index of the last cell that a participant wrote, null when he wrote none. */
+  async lastWrittenCell(
+    roomId: string,
+    participantId: string,
+  ): Promise<number | null> {
+    const raw = await this.redis.client.get(
+      roomKeys(roomId).last(participantId),
+    );
+    if (raw === null) return null;
+    const value = Number(raw);
+    return Number.isInteger(value) && value >= 0 ? value : null;
+  }
+
   /**
    * Last step of the closing of a room: every key of the room expires after
    * ROOM_REDIS_TTL_AFTER_CLOSE_S, then the room leaves the active set (last, so
@@ -491,7 +502,7 @@ export class RoomEngine {
           .multi()
           .del(keys.meta, keys.grid, keys.target, keys.cellSeq, keys.events)
           .hset(keys.meta, {
-            status: 'ACTIVE',
+            status: state.status,
             seq: input.persistedSeq,
             epoch: input.epoch,
             correct: state.correct,

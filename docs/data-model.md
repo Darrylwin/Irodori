@@ -129,3 +129,15 @@ Séquence (ADR 022), dans cet ordre :
 
 Les étapes 2 à 5 sont idempotentes. La salle reste dans `rooms:active` jusqu'à l'étape 5 : au démarrage, toute salle
 de cet ensemble dont l'état Redis n'est plus ACTIVE est finalisée. `stats` est `null` avant l'étape 4.
+
+## Absences, bot et tâches périodiques
+
+- `room:{id}:absent` : début d'absence d'un humain sans connexion, noté une fois par le balayage (`HSETNX`) ou à la
+  déconnexion. Le début effectif d'une absence est `max(valeur notée, last_seen_at)` : `last_seen_at` est posé à
+  chaque admission et retour (ADR 023).
+- Le bot a une seule ligne `room_participants` par salle (`kind = BOT`), réactivée à chaque activation. L'état de son
+  travail (humain remplacé, zone, plan) est en mémoire.
+- Purge d'un journal : `SET LOCAL app.allow_event_purge = 'on'`, suppression des événements de la salle, puis
+  `journal_purged_at`. Le snapshot FINAL et le bilan restent.
+- Invités inactifs depuis `GUEST_INACTIVITY_DAYS` et absents de toute salle ACTIVE : anonymisés s'ils ont une
+  participation (sessions supprimées), supprimés sinon.

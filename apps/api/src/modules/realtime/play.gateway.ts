@@ -12,7 +12,11 @@ import type { AuthContext } from '../../common/auth-context.js';
 import { AppError } from '../../common/errors.js';
 import { ConfigService } from '../../config/config.service.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
-import { type EventDto, PROTOCOL_VERSION } from '../../protocol/events.js';
+import {
+  EVENT_WIRE_NAMES,
+  type EventDto,
+  PROTOCOL_VERSION,
+} from '../../protocol/events.js';
 import {
   type JoinCommand,
   type JoinSuccessAck,
@@ -42,6 +46,11 @@ import { parseCommand } from './parse-command.js';
 
 const MAX_TOKEN_LENGTH = 4_096;
 const tokenSchema = z.string().min(1).max(MAX_TOKEN_LENGTH);
+const CLOSING_EVENT_TYPES = new Set<string>([
+  EVENT_WIRE_NAMES.ROOM_COMPLETED,
+  EVENT_WIRE_NAMES.ROOM_ENDED,
+  EVENT_WIRE_NAMES.ROOM_EXPIRED,
+]);
 
 interface Connection {
   socket: Socket;
@@ -59,6 +68,7 @@ interface Connection {
   cellCount: number;
   paintableCells: number;
   hasPresence: boolean;
+  roomClosed: boolean;
   lastCursorAt: number;
 }
 
@@ -171,6 +181,7 @@ export class PlayGateway
       cellCount: 0,
       paintableCells: 0,
       hasPresence: false,
+      roomClosed: false,
       lastCursorAt: 0,
     };
     this.connections.set(socket.id, conn);
@@ -256,12 +267,16 @@ export class PlayGateway
     this.replaceActive(participantId, conn);
     conn.roomId = roomId;
     conn.participantId = participantId;
+    conn.roomClosed = false;
     conn.phase = 'joining';
     conn.buffer = [];
     this.membersOf(roomId).add(conn);
     this.active.set(participantId, conn);
 
     const snapshot = await this.engine.snapshot(roomId);
+    if (snapshot.status !== 'ACTIVE') {
+      throw new AppError('ROOM_CLOSED', 'The room is closed');
+    }
     const resumeFrom = this.resumePoint(command, snapshot);
     const events =
       resumeFrom === null
@@ -612,6 +627,13 @@ export class PlayGateway
       if (conn.phase === 'joining') conn.buffer.push(event);
       else if (conn.phase === 'joined') this.deliver(conn, event);
     }
+    if (CLOSING_EVENT_TYPES.has(event.type)) {
+      for (const conn of members) {
+        conn.hasPresence = false;
+        conn.roomClosed = true;
+      }
+      return;
+    }
 
     // The participant gets the event, then the connection is cut: his
     // membership is over.
@@ -652,7 +674,7 @@ export class PlayGateway
       const ids = new Set<string>();
       for (const conn of members) {
         if (conn.phase === 'joined' && conn.participantId !== null) {
-          ids.add(conn.participantId);
+          if (!conn.roomClosed) ids.add(conn.participantId);
           joined.push(conn);
         }
       }

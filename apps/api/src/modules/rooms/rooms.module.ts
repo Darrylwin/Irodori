@@ -12,6 +12,7 @@ import { RoomLifecycleService } from './room-lifecycle.service.js';
 import { RoomLimits } from './room-limits.service.js';
 import { RoomMemberGuard } from './room-member.guard.js';
 import { RoomMembershipService } from './room-membership.service.js';
+import { RoomTimelapseService } from './room-timelapse.service.js';
 import { RoomsController } from './rooms.controller.js';
 import { RoomsService } from './rooms.service.js';
 
@@ -24,6 +25,7 @@ import { RoomsService } from './rooms.service.js';
     RoomLifecycleService,
     RoomClosureResume,
     RoomEventPublisher,
+    RoomTimelapseService,
     RoomLimits,
     RoomMemberGuard,
     RoomHostGuard,

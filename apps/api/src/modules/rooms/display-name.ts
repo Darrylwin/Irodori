@@ -2,8 +2,13 @@ const MAX_NAME_LENGTH = 24;
 const COLOR_SLOTS = 16;
 const MAX_SUFFIX = 1000;
 
+/** Display name of the bot of every room. */
+export const BOT_DISPLAY_NAME = 'Bot Irodori';
+
 /** Names that a human cannot take in a room, compared in lowercase. */
-export const RESERVED_NAMES: ReadonlySet<string> = new Set(['bot irodori']);
+export const RESERVED_NAMES: ReadonlySet<string> = new Set([
+  BOT_DISPLAY_NAME.toLowerCase(),
+]);
 
 /**
  * `taken` holds the lowercase names of the ACTIVE participants. A name that is
