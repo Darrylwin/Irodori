@@ -14,8 +14,11 @@
   document généré. Les réponses ont des schémas zod (`dto.schemas.ts`) liés aux interfaces par `satisfies`.
 - **Test de charge** : `apps/api/test/load/load.ts` contre un serveur lancé. Il crée une salle de 5 joueurs, envoie
   20 lots par seconde et par client, puis mesure la latence des accusés côté client, le retard de flush et la perte
-  d'événements en base. Objectifs : accusé p95 sous 50 ms, retard de flush sous 5 s, aucune perte. Les mesures
-  publiées sont celles d'une exécution réelle.
+  d'événements en base. Deux familles de vérifications. La **correction** (aucune commande refusée, aucun événement
+  perdu, journal contigu) est déterministe : une variante courte (3 clients, 20 s) tourne en CI (`load-smoke`). Les
+  **objectifs de performance** (accusé p95 sous 50 ms, retard de flush sous 5 s) dépendent de la machine : ils sont
+  rapportés par la CI (`LOAD_LATENCY_CHECKS=false`) mais imposés seulement lors d'un run manuel complet. Les mesures
+  publiées (`docs/load-test.md`) sont celles d'une exécution réelle.
 
 ## Limites
 

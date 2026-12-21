@@ -119,3 +119,48 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker compose config --quiet
       - run: docker compose build
+      - run: >-
+          JWT_SECRET=ci-secret-of-at-least-32-characters-long APP_DOMAIN=ci.example.test
+          POSTGRES_PASSWORD=ci docker compose --env-file /dev/null -f deploy/compose.prod.yml config --quiet
+
+  load-smoke:
+    name: Load smoke test (correctness only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: postgresql://irodori:irodori@localhost:5432/irodori
+      LOAD_CLIENTS: "3"
+      LOAD_RATE: "10"
+      LOAD_DURATION_S: "20"
+      # Latency depends on the shared runner: it is measured by hand, not enforced here (ADR 025).
+      LOAD_LATENCY_CHECKS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - name: Start the stack
+        working-directory: .
+        run: docker compose up -d --build
+      - name: Wait for the API
+        working-directory: .
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://localhost:3000/health/ready; then exit 0; fi
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+      - run: npm run load
+      - name: Logs of the API
+        if: failure()
+        working-directory: .
+        run: docker compose logs api
+      - name: Stop the stack
+        if: always()
+        working-directory: .
+        run: docker compose down -v

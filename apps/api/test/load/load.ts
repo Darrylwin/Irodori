@@ -12,9 +12,13 @@ import {
 /**
  * Load test against a running server (see the README):
  *   LOAD_BASE_URL, LOAD_CLIENTS (1 to 5), LOAD_RATE (batches per second and per
- *   client), LOAD_DURATION_S, LOAD_BATCH_CELLS, DATABASE_URL (to read the journal).
+ *   client), LOAD_DURATION_S, LOAD_BATCH_CELLS, DATABASE_URL (to read the journal),
+ *   LOAD_LATENCY_CHECKS (false: the latency objectives are reported but not enforced).
  * It measures what the clients see (latency of the acknowledgements) and what
  * the database holds (flush delay, lost events). Objectives: ADR 025.
+ * The correctness checks (no failed command, no lost event, contiguous journal)
+ * always apply. The latency checks depend on the machine: the CI runs the short
+ * smoke variant without them.
  */
 
 const P95_OBJECTIVE_MS = 50;
@@ -34,6 +38,7 @@ const bold = style('1');
 const dim = style('2');
 const green = style('32');
 const red = style('31');
+const yellow = style('33');
 const cyan = style('36');
 
 interface ReportRow {
@@ -87,6 +92,7 @@ const clientCount = Math.min(intFromEnv('LOAD_CLIENTS', 5), 5);
 const ratePerClient = intFromEnv('LOAD_RATE', 20);
 const durationMs = intFromEnv('LOAD_DURATION_S', 300) * 1_000;
 const batchCells = intFromEnv('LOAD_BATCH_CELLS', 4);
+const enforceLatency = process.env['LOAD_LATENCY_CHECKS'] !== 'false';
 
 const databaseUrl = process.env['DATABASE_URL'];
 if (databaseUrl === undefined) {
@@ -343,8 +349,8 @@ async function main(): Promise<void> {
     const [counts] = countSchema.parse(
       await prisma.$queryRaw`
         SELECT count(*)::int AS events,
-               coalesce(max(seq), 0)::int AS "lastSeq",
-               (count(*) FILTER (WHERE type = 'CELLS_PAINTED'))::int AS painted
+          coalesce(max(seq), 0)::int AS "lastSeq",
+          (count(*) FILTER (WHERE type = 'CELLS_PAINTED'))::int AS painted
         FROM room_events WHERE room_id = ${roomId}::uuid`,
     );
     const lagSchema = z.array(
@@ -358,12 +364,12 @@ async function main(): Promise<void> {
       await prisma.$queryRaw`
         SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY lag) AS p50,
                percentile_cont(0.95) WITHIN GROUP (ORDER BY lag) AS p95,
-               max(lag) AS max
+          max(lag) AS max
         FROM (
           SELECT (EXTRACT(EPOCH FROM (persisted_at - occurred_at)) * 1000)::float8 AS lag
           FROM room_events
           WHERE room_id = ${roomId}::uuid AND type = 'CELLS_PAINTED'
-        ) AS lags`,
+          ) AS lags`,
     );
     if (counts === undefined || lag === undefined) {
       throw new Error('The journal query returned nothing');
@@ -374,24 +380,34 @@ async function main(): Promise<void> {
     const p50 = percentile(sorted, 0.5);
     const p95 = percentile(sorted, 0.95);
     const p99 = percentile(sorted, 0.99);
+    const failureCount = Array.from(stats.failures.values()).reduce(
+      (total, n) => total + n,
+      0,
+    );
     const failures = Array.from(stats.failures.entries())
       .map(([code, n]) => `${code}: ${n}`)
       .join(', ');
     const lost = stats.applied - counts.painted;
     const contiguous = counts.events === counts.lastSeq;
 
-    const checks = [
+    const correctness = [
+      { name: 'no failed command', ok: failureCount === 0 },
+      { name: 'no lost event', ok: lost === 0 },
+      { name: 'journal contiguous', ok: contiguous },
+    ];
+    const latency = [
       { name: `ack p95 < ${P95_OBJECTIVE_MS} ms`, ok: p95 < P95_OBJECTIVE_MS },
       {
         name: `flush delay p95 < ${FLUSH_LAG_OBJECTIVE_MS} ms`,
         ok: lag.p95 < FLUSH_LAG_OBJECTIVE_MS,
       },
-      { name: 'no lost event', ok: lost === 0 },
-      { name: 'journal contiguous', ok: contiguous },
     ];
 
-    const verdict = (ok: boolean): ((text: string) => string) =>
+    // A correctness miss is always red; a latency miss is red only when enforced.
+    const correctnessTone = (ok: boolean): ((text: string) => string) =>
       ok ? green : red;
+    const latencyTone = (ok: boolean): ((text: string) => string) =>
+      ok ? green : enforceLatency ? red : yellow;
 
     const report = renderReport([
       {
@@ -403,7 +419,7 @@ async function main(): Promise<void> {
           {
             label: 'Failures',
             value: failures === '' ? 'none' : failures,
-            tone: verdict(failures === ''),
+            tone: correctnessTone(failures === ''),
           },
         ],
       },
@@ -413,12 +429,12 @@ async function main(): Promise<void> {
           {
             label: 'Ack p50 / p95 / p99',
             value: `${p50.toFixed(1)} / ${p95.toFixed(1)} / ${p99.toFixed(1)} ms`,
-            tone: verdict(p95 < P95_OBJECTIVE_MS),
+            tone: latencyTone(p95 < P95_OBJECTIVE_MS),
           },
           {
             label: 'Flush delay p50 / p95 / max',
             value: `${lag.p50.toFixed(0)} / ${lag.p95.toFixed(0)} / ${lag.max.toFixed(0)} ms`,
-            tone: verdict(lag.p95 < FLUSH_LAG_OBJECTIVE_MS),
+            tone: latencyTone(lag.p95 < FLUSH_LAG_OBJECTIVE_MS),
           },
         ],
       },
@@ -429,12 +445,12 @@ async function main(): Promise<void> {
           {
             label: 'Events / last seq',
             value: `${counts.events} / ${counts.lastSeq}`,
-            tone: verdict(contiguous),
+            tone: correctnessTone(contiguous),
           },
           {
             label: 'Events lost',
             value: String(lost),
-            tone: verdict(lost === 0),
+            tone: correctnessTone(lost === 0),
           },
         ],
       },
@@ -442,16 +458,35 @@ async function main(): Promise<void> {
 
     console.log(report.join('\n'));
     console.log('');
-    for (const check of checks) {
+    for (const check of correctness) {
       console.log(
         check.ok
           ? `  ${green('✔ PASS')}  ${check.name}`
           : `  ${red('✘ FAIL')}  ${check.name}`,
       );
     }
-    const passed = checks.filter((check) => check.ok).length;
-    console.log(`\n${bold(`${passed}/${checks.length} objectives met`)}\n`);
-    if (checks.some((check) => !check.ok)) process.exitCode = 1;
+    for (const check of latency) {
+      if (check.ok) console.log(`  ${green('✔ PASS')}  ${check.name}`);
+      else if (enforceLatency) console.log(`  ${red('✘ FAIL')}  ${check.name}`);
+      else console.log(`  ${yellow('● INFO')}  ${check.name}`);
+    }
+
+    const all = [...correctness, ...latency];
+    const passed = all.filter((check) => check.ok).length;
+    console.log(`\n${bold(`${passed}/${all.length} objectives met`)}`);
+    if (!enforceLatency) {
+      console.log(
+        dim(
+          'Latency objectives are reported but not enforced (LOAD_LATENCY_CHECKS=false).',
+        ),
+      );
+    }
+    console.log('');
+
+    const failed =
+      correctness.some((check) => !check.ok) ||
+      (enforceLatency && latency.some((check) => !check.ok));
+    if (failed) process.exitCode = 1;
   } finally {
     for (const player of players) player.socket.close();
     await prisma.$disconnect();
