@@ -110,6 +110,8 @@ objectif de latence n'est pas tenu (sauf `LOAD_LATENCY_CHECKS=false`). La CI en 
 objectifs de latence, qui ne dépend pas de la machine (ADR 025). Le serveur limite la création d'invités à 10 par
 minute et par adresse : attendre une minute entre deux exécutions.
 
+Mesures publiées : [docs/load-test.md](docs/load-test.md).
+
 ## Déploiement
 
 Un VPS Linux avec Docker Compose et Caddy (ADR 024) :
