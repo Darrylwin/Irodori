@@ -73,3 +73,34 @@ ingest-puzzle *args:
 
 # Tout ce que la CI exécutera côté API
 check: api-format-check api-lint api-typecheck api-deps api-test api-test-e2e api-build
+
+# Application mobile.
+
+# Récupère les dépendances (génère aussi les localisations)
+mobile-install:
+    cd apps/mobile; flutter pub get
+
+# Régénère les localisations et le code généré (freezed, json_serializable)
+mobile-generate:
+    cd apps/mobile; flutter gen-l10n
+    cd apps/mobile; dart run build_runner build --delete-conflicting-outputs
+
+# Lance l'application, arguments transmis à flutter run (ex. --dart-define=API_BASE_URL=...)
+mobile-run *args:
+    cd apps/mobile; flutter run {{ args }}
+
+# Les dossiers sont listés pour exclure lib/l10n (code généré). Ajouter lib/features et lib/shared dès qu'ils existent.
+mobile-format:
+    cd apps/mobile; dart format lib/main.dart lib/bootstrap.dart lib/app lib/core test
+
+mobile-format-check:
+    cd apps/mobile; dart format --output=none --set-exit-if-changed lib/main.dart lib/bootstrap.dart lib/app lib/core test
+
+mobile-analyze:
+    cd apps/mobile; flutter analyze --fatal-infos
+
+mobile-test:
+    cd apps/mobile; flutter test
+
+# Tout ce que la CI exécutera côté mobile
+mobile-check: mobile-format-check mobile-analyze mobile-test

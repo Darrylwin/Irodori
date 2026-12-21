@@ -46,3 +46,8 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Generated code (just mobile-generate, or flutter pub get for the localizations)
+*.g.dart
+*.freezed.dart
+/lib/l10n/app_localizations*.dart

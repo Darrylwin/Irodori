@@ -1,0 +1,11 @@
+{
+  "@@locale": "fr",
+  "appName": "Irodori",
+  "@appName": {
+    "description": "Nom de l'application"
+  },
+  "startupTagline": "Coloriage collaboratif par numéros, en temps réel",
+  "@startupTagline": {
+    "description": "Phrase d'accroche de l'écran de démarrage"
+  }
+}

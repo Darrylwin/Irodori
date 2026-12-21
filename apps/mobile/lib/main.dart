@@ -1,16 +1,7 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:irodori/app/app.dart';
+import 'package:irodori/app/di/app_dependencies.dart';
+import 'package:irodori/bootstrap.dart';
 
-void main() {
-  runApp(const MainApp());
-}
-
-class MainApp extends StatelessWidget {
-  const MainApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: Scaffold(body: Center(child: Text('Hello World!'))),
-    );
-  }
+Future<void> main() {
+  return bootstrap(() => App(dependencies: AppDependencies.production()));
 }
