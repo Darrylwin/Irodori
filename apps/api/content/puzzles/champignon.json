@@ -1,0 +1,38 @@
+{
+  "slug": "champignon",
+  "version": 1,
+  "title": "Champignon",
+  "description": "Un champignon à chapeau rouge dans l’herbe, avec une petite fleur jaune.",
+  "difficulty": 1,
+  "tags": ["nature", "forêt"],
+  "author": "Projet Irodori",
+  "license": "ORIGINAL",
+  "palette": [
+    { "number": 1, "hex": "#D62828", "label": "Rouge" },
+    { "number": 2, "hex": "#F8F9FA", "label": "Blanc" },
+    { "number": 3, "hex": "#F4E1C1", "label": "Beige" },
+    { "number": 4, "hex": "#C9A27A", "label": "Beige foncé" },
+    { "number": 5, "hex": "#6A994E", "label": "Vert" },
+    { "number": 6, "hex": "#386641", "label": "Vert foncé" },
+    { "number": 7, "hex": "#3A2E2E", "label": "Brun" },
+    { "number": 8, "hex": "#FFB703", "label": "Jaune" }
+  ],
+  "rows": [
+    "0000000000000000",
+    "0000077777700000",
+    "0071122111111700",
+    "0711111122111170",
+    "7111221111122117",
+    "7111111221111117",
+    "0777777777777770",
+    "0000073334700000",
+    "0000073334700000",
+    "0000073334700000",
+    "0000073334700000",
+    "0000733334470000",
+    "0600060006000600",
+    "5558555555585555",
+    "5565555655555655",
+    "6666666666666666"
+  ]
+}

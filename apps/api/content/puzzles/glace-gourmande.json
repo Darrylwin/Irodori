@@ -1,0 +1,40 @@
+{
+  "slug": "glace-gourmande",
+  "version": 1,
+  "title": "Glace gourmande",
+  "description": "Un cornet de trois boules, fraise, vanille et chocolat, couronné d’une cerise.",
+  "difficulty": 2,
+  "tags": ["gourmandise", "été"],
+  "author": "Projet Irodori",
+  "license": "ORIGINAL",
+  "palette": [
+    { "number": 1, "hex": "#CDE7F0", "label": "Fond" },
+    { "number": 2, "hex": "#F4A6C0", "label": "Fraise" },
+    { "number": 3, "hex": "#FFF1C1", "label": "Vanille" },
+    { "number": 4, "hex": "#6B3E26", "label": "Chocolat" },
+    { "number": 5, "hex": "#E2B976", "label": "Cornet" },
+    { "number": 6, "hex": "#B5834A", "label": "Cornet doré" },
+    { "number": 7, "hex": "#C1121F", "label": "Cerise" },
+    { "number": 8, "hex": "#FFFFFF", "label": "Reflet" },
+    { "number": 9, "hex": "#3A7D44", "label": "Queue" },
+    { "number": 10, "hex": "#4361EE", "label": "Vermicelles" }
+  ],
+  "rows": [
+    "1111111119111111",
+    "1111117777111111",
+    "1111117877111111",
+    "1111222222221111",
+    "11122a2222a22111",
+    "1122822222222211",
+    "1133333333333311",
+    "1334333333433331",
+    "1333833333333331",
+    "1144444444444411",
+    "1114444444444111",
+    "1115656565656111",
+    "1111656565651111",
+    "1111156565611111",
+    "1111116565111111",
+    "1111111561111111"
+  ]
+}

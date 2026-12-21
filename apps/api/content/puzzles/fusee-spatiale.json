@@ -1,0 +1,41 @@
+{
+  "slug": "fusee-spatiale",
+  "version": 1,
+  "title": "Fusée spatiale",
+  "description": "Une fusée rouge et blanche qui décolle dans la nuit, près de la lune.",
+  "difficulty": 2,
+  "tags": ["espace", "transport"],
+  "author": "Projet Irodori",
+  "license": "ORIGINAL",
+  "palette": [
+    { "number": 1, "hex": "#0B132B", "label": "Espace" },
+    { "number": 2, "hex": "#1C2541", "label": "Nuit" },
+    { "number": 3, "hex": "#F8F9FA", "label": "Blanc" },
+    { "number": 4, "hex": "#D62828", "label": "Rouge" },
+    { "number": 5, "hex": "#F77F00", "label": "Orange" },
+    { "number": 6, "hex": "#FCBF49", "label": "Jaune" },
+    { "number": 7, "hex": "#ADB5BD", "label": "Gris" },
+    { "number": 8, "hex": "#4CC9F0", "label": "Bleu ciel" },
+    { "number": 9, "hex": "#3A86FF", "label": "Bleu" },
+    { "number": 10, "hex": "#6C757D", "label": "Gris foncé" },
+    { "number": 11, "hex": "#FFE8A3", "label": "Lune" }
+  ],
+  "rows": [
+    "1111111441111111",
+    "1311114444111111",
+    "1bb1143333411111",
+    "1bb1133993711111",
+    "1111139889711111",
+    "1111139889711311",
+    "1111133993711111",
+    "1111133333711111",
+    "1111144444411111",
+    "1311133333711111",
+    "1114433333744111",
+    "1144433333744411",
+    "11444aaaaaa44411",
+    "1111155665511111",
+    "2211115665111322",
+    "2222111551112222"
+  ]
+}

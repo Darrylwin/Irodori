@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import request from 'supertest';
 import { z } from 'zod';
 import { decodeGrid } from '../../src/common/grid-codec.js';
+import type { CompiledPuzzle } from '../../src/modules/puzzles/puzzle-compiler.js';
 import { loadPuzzles } from '../../src/modules/puzzles/puzzle-loader.js';
 import { seedPuzzles } from '../../src/modules/puzzles/puzzle-seed.js';
 import { startTestApp, type TestApp } from './helpers/app.js';
@@ -60,11 +61,13 @@ interface ExtraPuzzle {
 
 let db: TestDatabase;
 let testApp: TestApp;
+let catalogue: CompiledPuzzle[] = [];
 let token = '';
 let counter = 0;
 
 const api = () => request(testApp.app.getHttpServer());
 const errorCode = (body: unknown) => errorSchema.parse(body).error.code;
+const byName = (a: string, b: string) => a.localeCompare(b);
 
 async function guestToken(): Promise<string> {
   const response = await api()
@@ -99,6 +102,22 @@ async function listItems(query = '') {
 
 const identities = (items: readonly { slug: string; version: number }[]) =>
   items.map((item) => `${item.slug}@${item.version}`);
+
+const sortedIdentities = (
+  items: readonly { slug: string; version: number }[],
+) => identities(items).sort(byName);
+
+/** The identities that the shipped catalogue holds, plus the ones that a test added, sorted. */
+const expectedIdentities = (
+  keep: (puzzle: CompiledPuzzle) => boolean = () => true,
+  extra: string[] = [],
+) =>
+  [
+    ...catalogue
+      .filter(keep)
+      .map((puzzle) => `${puzzle.slug}@${puzzle.version}`),
+    ...extra,
+  ].sort(byName);
 
 /**
  * Builds a puzzle with the same sequence as the seed: a DRAFT, its complete
@@ -157,6 +176,7 @@ async function insertPuzzle(options: ExtraPuzzle = {}): Promise<string> {
 beforeAll(async () => {
   db = await startTestDatabase();
   testApp = await startTestApp(db.url, { rateLimit: false });
+  catalogue = await loadPuzzles(CONTENT_DIR);
 });
 
 afterAll(async () => {
@@ -168,14 +188,14 @@ beforeEach(async () => {
   // TRUNCATE does not fire the row level triggers that protect published puzzles.
   await testApp.prisma.$executeRaw`TRUNCATE TABLE users, puzzles CASCADE`;
   await testApp.redis.flushdb();
-  await seedPuzzles(testApp.prisma, await loadPuzzles(CONTENT_DIR));
+  await seedPuzzles(testApp.prisma, catalogue);
   token = await guestToken();
 });
 
 describe('GET /v1/puzzles', () => {
   it('lists the seeded catalogue with the public fields only', async () => {
     const items = await listItems();
-    expect(identities(items)).toEqual(['coeur-simple@1', 'disque-test@1']);
+    expect(sortedIdentities(items)).toEqual(expectedIdentities());
 
     const disk = items.find((item) => item.slug === 'disque-test');
     expect(disk).toMatchObject({
@@ -220,7 +240,7 @@ describe('GET /v1/puzzles', () => {
     expect(slugs).toContain('visible');
     expect(slugs).not.toContain('hidden-draft');
     expect(slugs).not.toContain('hidden-retired');
-    expect(slugs).toHaveLength(3);
+    expect(slugs).toHaveLength(catalogue.length + 1);
   });
 
   it('orders by difficulty, then title, then slug, then version', async () => {
@@ -263,52 +283,71 @@ describe('GET /v1/puzzles', () => {
     await insertPuzzle({ slug: 'easy-two', difficulty: 2 });
     await insertPuzzle({ slug: 'hard-four', difficulty: 4 });
 
-    expect(identities(await listItems('?difficulty=1'))).toEqual([
-      'coeur-simple@1',
-      'disque-test@1',
-    ]);
-    expect(identities(await listItems('?difficulty=2'))).toEqual([
-      'easy-two@1',
-    ]);
-    expect(await listItems('?difficulty=5')).toEqual([]);
+    const ofDifficulty = (level: number, extra: string[] = []) =>
+      expectedIdentities((puzzle) => puzzle.difficulty === level, extra);
+    expect(sortedIdentities(await listItems('?difficulty=1'))).toEqual(
+      ofDifficulty(1),
+    );
+    expect(sortedIdentities(await listItems('?difficulty=2'))).toEqual(
+      ofDifficulty(2, ['easy-two@1']),
+    );
+    expect(sortedIdentities(await listItems('?difficulty=4'))).toEqual(
+      ofDifficulty(4, ['hard-four@1']),
+    );
+    expect(sortedIdentities(await listItems('?difficulty=5'))).toEqual(
+      ofDifficulty(5),
+    );
   });
 
   it('filters by tag, exactly and with the case of the tag', async () => {
     await insertPuzzle({
       slug: 'fox',
       difficulty: 2,
-      tags: ['animal', 'nature'],
+      tags: ['tagtest-animal', 'tagtest-nature'],
     });
-    await insertPuzzle({ slug: 'owl', difficulty: 3, tags: ['animal'] });
+    await insertPuzzle({
+      slug: 'owl',
+      difficulty: 3,
+      tags: ['tagtest-animal'],
+    });
 
-    expect(identities(await listItems('?tag=animal'))).toEqual([
+    expect(identities(await listItems('?tag=tagtest-animal'))).toEqual([
       'fox@1',
       'owl@1',
     ]);
-    expect(identities(await listItems('?tag=nature'))).toEqual(['fox@1']);
-    expect(identities(await listItems('?tag=forme'))).toEqual([
-      'coeur-simple@1',
-      'disque-test@1',
+    expect(identities(await listItems('?tag=tagtest-nature'))).toEqual([
+      'fox@1',
     ]);
-    expect(await listItems('?tag=Animal')).toEqual([]);
-    expect(await listItems('?tag=ani')).toEqual([]);
+    expect(sortedIdentities(await listItems('?tag=forme'))).toEqual(
+      expectedIdentities((puzzle) => puzzle.tags.includes('forme')),
+    );
+    expect(await listItems('?tag=Tagtest-animal')).toEqual([]);
+    expect(await listItems('?tag=tagtest-ani')).toEqual([]);
   });
 
   it('filters by a tag that holds accents', async () => {
     const response = await listRequest('').query({ tag: 'icône' }).expect(200);
-    expect(identities(listSchema.parse(response.body).items)).toEqual([
-      'coeur-simple@1',
-    ]);
+    expect(sortedIdentities(listSchema.parse(response.body).items)).toEqual(
+      expectedIdentities((puzzle) => puzzle.tags.includes('icône')),
+    );
   });
 
   it('combines the two filters', async () => {
-    await insertPuzzle({ slug: 'fox', difficulty: 2, tags: ['animal'] });
-    await insertPuzzle({ slug: 'owl', difficulty: 3, tags: ['animal'] });
+    await insertPuzzle({
+      slug: 'fox',
+      difficulty: 2,
+      tags: ['tagtest-animal'],
+    });
+    await insertPuzzle({
+      slug: 'owl',
+      difficulty: 3,
+      tags: ['tagtest-animal'],
+    });
 
-    expect(identities(await listItems('?difficulty=2&tag=animal'))).toEqual([
-      'fox@1',
-    ]);
-    expect(await listItems('?difficulty=1&tag=animal')).toEqual([]);
+    expect(
+      identities(await listItems('?difficulty=2&tag=tagtest-animal')),
+    ).toEqual(['fox@1']);
+    expect(await listItems('?difficulty=1&tag=tagtest-animal')).toEqual([]);
   });
 
   it('answers 200 and an empty list when nothing matches', async () => {
@@ -341,7 +380,9 @@ describe('GET /v1/puzzles', () => {
     const asAccount = await accountToken();
     for (const bearer of [token, asAccount]) {
       const response = await listRequest('', bearer).expect(200);
-      expect(listSchema.parse(response.body).items).toHaveLength(2);
+      expect(listSchema.parse(response.body).items).toHaveLength(
+        catalogue.length,
+      );
     }
   });
 });

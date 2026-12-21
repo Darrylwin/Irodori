@@ -108,6 +108,26 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
         continue-on-error: true
 
+  tools:
+    name: Puzzle tool (format, lint, typecheck, tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tools/ingest-puzzle
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: tools/ingest-puzzle/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
   docker:
     name: Docker images and compose file
     runs-on: ubuntu-latest
