@@ -128,6 +128,28 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  mobile:
+    name: Mobile (format, analyze, tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.x
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
+      # lib/l10n is generated code and stays out of the format check.
+      - run: dart format --output=none --set-exit-if-changed lib/main.dart lib/bootstrap.dart lib/app lib/core test
+      - run: flutter analyze --fatal-infos
+      - run: flutter test
+
   docker:
     name: Docker images and compose file
     runs-on: ubuntu-latest
