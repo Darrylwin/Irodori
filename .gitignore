@@ -10,3 +10,7 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Production deployment
+deploy/production.env
+deploy/backups/

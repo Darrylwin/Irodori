@@ -25,9 +25,12 @@
     "test:integration": "vitest run --config ./vitest.config.integration.ts",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts --passWithNoTests",
     "db:seed": "prisma db seed",
-    "deps:check": "depcruise src --config .dependency-cruiser.cjs"
+    "deps:check": "depcruise src --config .dependency-cruiser.cjs",
+    "openapi:generate": "tsx scripts/generate-openapi.ts",
+    "load": "tsx test/load/load.ts"
   },
   "dependencies": {
+    "@asteasolutions/zod-to-openapi": "9.3.0",
     "@nestjs/common": "^12.0.1",
     "@nestjs/core": "^12.0.1",
     "@nestjs/jwt": "12.0.5",

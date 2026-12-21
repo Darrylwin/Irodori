@@ -25,25 +25,32 @@ les données dans [docs/data-model.md](../docs/data-model.md).
                                                  Redis (AOF)        PostgreSQL
 ```
 
-Une seule instance du serveur (ADR 004). Le multi-instance est préparé, non activé.
+Une seule instance du serveur (ADR 004). Le multi-instance est préparé, non activé. En production :
+Caddy (TLS) devant l'API, sur un VPS (ADR 024).
 
 ## Modules (`apps/api/src`)
 
-| Dossier                 | Rôle                                                                                                  |
-|-------------------------|-------------------------------------------------------------------------------------------------------|
-| `common/`               | Erreurs, codec de grille, hachage, schémas de réponses de scripts. Aucune dépendance vers `modules/`. |
-| `config/`               | Configuration validée par zod au démarrage.                                                           |
-| `protocol/`             | Schémas et DTO du contrat (REST, événements).                                                         |
-| `infra/`                | Accès à PostgreSQL (Prisma) et Redis, scripts Lua, clés Redis.                                        |
-| `modules/auth`, `users` | Invités, comptes, sessions, jetons.                                                                   |
-| `modules/puzzles`       | Catalogue : fichiers, compilateur, seed.                                                              |
-| `modules/engine`        | `RoomEngine`, file par salle, bus d'événements, replay. Seul module qui lit et écrit l'état vivant.   |
-| `modules/health`        | Liveness et readiness.                                                                                |
-| `modules/journal`       | Flusher stream vers PostgreSQL, lecture du journal, garde de redémarrage Redis, reconstruction.       |
+| Dossier                 | Rôle                                                                                                                     |
+|-------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| `common/`               | Erreurs, codec de grille, hachage, boucle périodique, schémas de réponses de scripts. Aucune dépendance vers `modules/`. |
+| `config/`               | Configuration validée par zod au démarrage.                                                                              |
+| `protocol/`             | Schémas et DTO du contrat (REST, événements, OpenAPI généré).                                                            |
+| `infra/`                | Accès à PostgreSQL (Prisma) et Redis, scripts Lua, clés Redis.                                                           |
+| `modules/auth`, `users` | Invités, comptes, sessions, jetons.                                                                                      |
+| `modules/puzzles`       | Catalogue : fichiers, compilateur, seed.                                                                                 |
+| `modules/engine`        | `RoomEngine`, file par salle, bus d'événements, replay. Seul module qui lit et écrit l'état vivant.                      |
+| `modules/journal`       | Flusher stream vers PostgreSQL, lecture du journal, garde de redémarrage Redis, reconstruction.                          |
+| `modules/presence`      | Connexions actives par salle et début des absences.                                                                      |
+| `modules/invites`       | Liens d'invitation : création, liste, révocation, lecture.                                                               |
+| `modules/rooms`         | Salles, membres, hôte, fermeture complète, résultat, timelapse.                                                          |
+| `modules/realtime`      | Gateway Socket.IO : authentifie, valide, limite le débit, délègue au moteur, diffuse.                                    |
+| `modules/bot`           | Le bot qui reprend la zone d'un joueur absent, par le même chemin de commande.                                           |
+| `modules/jobs`          | Balayages (présence, hôte, absences, expiration, purges) et métriques.                                                   |
+| `modules/health`        | Liveness et readiness.                                                                                                   |
 
 Les dépendances autorisées entre modules sont vérifiées en CI par `dependency-cruiser`
-(`apps/api/.dependency-cruiser.cjs`, commande `just api-deps`) : pas de cycle, `engine` ne dépend
-que de `infra`, les couches basses ne dépendent d'aucun module.
+(`apps/api/.dependency-cruiser.cjs`, commande `just api-deps`) : pas de cycle, `engine` ne dépend que de `infra`,
+`journal` que d'`engine`, les couches basses d'aucun module (ADR 019, 021, 022).
 
 ## Chemin chaud : peindre
 
@@ -58,6 +65,12 @@ que de `infra`, les couches basses ne dépendent d'aucun module.
    public (sans `prev`) sur le bus : l'ordre de `seq`, du stream et de la diffusion coïncident.
 5. Un flusher copie le stream vers PostgreSQL par lots, de façon idempotente (clé `(room_id, seq)`).
 
+## Fermeture d'une salle
+
+Événement de fin atomique dans Redis, drainage attendu du flush, une transaction PostgreSQL (statut, snapshot FINAL),
+bilan par joueur relu dans le journal, expiration des clés Redis. Toutes les étapes après l'événement de fin sont
+idempotentes et reprises au démarrage (ADR 022).
+
 ## Données
 
 | Donnée                                                                 | Stockage                                                                  |
@@ -66,7 +79,7 @@ que de `infra`, les couches basses ne dépendent d'aucun module.
 | Journal                                                                | Stream Redis, puis table `room_events` (ajout seul, protégée par trigger) |
 | Grille peinte, `seq`, `epoch`, propriété des cases, registre de geste  | Redis, tant que la salle est active                                       |
 | Présence, déduplication, limites de débit, liste de refus des sessions | Redis, durées courtes                                                     |
-| Résultat final                                                         | `room_snapshots` (FINAL)                                                  |
+| Résultat final et bilan par joueur                                     | `room_snapshots` (FINAL) et `room_participants.stats`                     |
 
 Le schéma PostgreSQL est gardé par des contraintes et des triggers (`constraints.sql`), testés un
 par un. La base protège les invariants même si le code a un bug.
@@ -76,20 +89,22 @@ par un. La base protège les invariants même si le code a un bug.
 Redis peut perdre environ une seconde d'écritures (AOF `everysec`). Chaque salle porte un `epoch`
 incrémenté à chaque reconstruction : un client dont l'`epoch` ne correspond pas refait une
 resynchronisation complète (ADR 004 et 016). À la connexion, le client envoie
-`room.join { lastSeq, epoch }` et reçoit les événements manquants ou l'état complet.
+`room.join { lastSeq, epoch }` et reçoit les événements manquants ou l'état complet. Une fermeture
+interrompue par un arrêt est terminée au démarrage suivant.
 
 ## Sécurité
 
 Identité dérivée du jeton, jamais du message. Jetons d'accès courts, sessions hachées et tournées
-avec détection de rejeu, liste de refus des sessions, limites de débit, `TRUST_PROXY` explicite (ADR 013 et 014). Toute
-entrée est validée par un schéma strict. Voir [SECURITY.md](SECURITY.md).
+avec détection de rejeu, liste de refus des sessions, limites de débit, `TRUST_PROXY` explicite (ADR 013, 014, 024).
+Toute entrée est validée par un schéma strict. Voir [SECURITY.md](SECURITY.md).
 
 ## Tests
 
 Unitaires, contraintes SQL, scripts Lua et moteur contre un vrai Redis, propriétés (`fast-check`,
-graine fixe) comparées à un modèle de référence. La CI exécute le tout (`.github/workflows/ci.yml`).
+graine fixe) comparées à un modèle de référence, bout en bout avec `socket.io-client`, test de charge. La CI exécute
+le tout (`.github/workflows/ci.yml`).
 
 ## Limites assumées
 
-Instance unique, fenêtre de perte d'environ une seconde sur Redis, pas de mode hors-ligne, aucune
+Instance unique et machine unique, fenêtre de perte d'environ une seconde sur Redis, pas de mode hors-ligne, aucune
 vérification d'e-mail. La liste complète est dans le [README](../README.md).
