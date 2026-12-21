@@ -54,5 +54,22 @@ api-openapi:
 api-load:
     npm --prefix apps/api run load
 
+# Outil de fabrication de puzzles (tools/ingest-puzzle)
+tools-install:
+    npm --prefix tools/ingest-puzzle ci
+
+tools-format:
+    npm --prefix tools/ingest-puzzle run format
+
+tools-check:
+    npm --prefix tools/ingest-puzzle run format:check
+    npm --prefix tools/ingest-puzzle run lint
+    npm --prefix tools/ingest-puzzle run typecheck
+    npm --prefix tools/ingest-puzzle run test
+
+# Fabrique un puzzle depuis une image (chemin absolu), voir tools/ingest-puzzle/README.md
+ingest-puzzle *args:
+    npm --prefix tools/ingest-puzzle run ingest -- {{ args }}
+
 # Tout ce que la CI exécutera côté API
 check: api-format-check api-lint api-typecheck api-deps api-test api-test-e2e api-build

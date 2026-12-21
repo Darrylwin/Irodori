@@ -10,9 +10,6 @@ Le projet est aussi une démonstration technique : synchronisation temps réel a
 autoritaire, journal d'événements, reprise après coupure, tests sérieux, décisions d'architecture
 documentées.
 
-**État : le back-end est complet** (API REST, temps réel, journal, bot, tâches périodiques,
-déploiement). L'application Flutter reste à faire.
-
 ## Architecture
 
 ```
@@ -84,6 +81,7 @@ just api-test
 docker compose up -d redis
 just api-test-integration
 just api-test-e2e
+just tools-check
 ```
 
 Les tests d'intégration et de bout en bout utilisent un vrai Redis (base logique 15) et des
@@ -94,6 +92,16 @@ davantage. La CI (`.github/workflows/ci.yml`) exécute les mêmes contrôles.
 Après toute modification d'une route ou d'un schéma de réponse : `just api-openapi`, puis commiter
 `contracts/openapi.json` (un test échoue s'il est périmé).
 
+## Catalogue de puzzles
+
+Les puzzles sont des fichiers JSON de `apps/api/content/puzzles`, chargés dans la base par le seed (`just api-db-seed`).
+La palette appartient au puzzle : le client affiche les couleurs que l'API
+renvoie pour le puzzle de la salle. Les licences sont consignées dans
+[`apps/api/content/puzzles/LICENSES.md`](apps/api/content/puzzles/LICENSES.md).
+
+Pour fabriquer un puzzle depuis une image : [tools/ingest-puzzle](tools/ingest-puzzle/README.md)
+(`just tools-install`, puis `just ingest-puzzle <image absolue> --slug ...`). Décisions : ADR 026.
+
 ## Test de charge
 
 Contre la pile complète lancée par `docker compose up --build` :
@@ -103,12 +111,16 @@ $env:DATABASE_URL = "postgresql://irodori:irodori@localhost:5432/irodori"
 just api-load
 ```
 
+Sous Git Bash : `DATABASE_URL=postgresql://irodori:irodori@localhost:5432/irodori just api-load`.
+
 Cinq clients, 20 lots par seconde chacun, 5 minutes par défaut (`LOAD_CLIENTS`, `LOAD_RATE`,
 `LOAD_DURATION_S`, `LOAD_BATCH_CELLS`, `LOAD_BASE_URL`). Le script mesure la latence des accusés,
 le retard de flush et les événements perdus. Il sort en erreur si une vérification de correction échoue, et si un
 objectif de latence n'est pas tenu (sauf `LOAD_LATENCY_CHECKS=false`). La CI en lance une variante courte, sans
 objectifs de latence, qui ne dépend pas de la machine (ADR 025). Le serveur limite la création d'invités à 10 par
 minute et par adresse : attendre une minute entre deux exécutions.
+
+Mesures publiées : [docs/load-test.md](docs/load-test.md).
 
 ## Déploiement
 
@@ -154,6 +166,7 @@ journaux (`docker compose ... logs api`).
 | [023](docs/decisions/023-bot-et-taches-periodiques.md)           | Bot serveur et tâches périodiques               |
 | [024](docs/decisions/024-hebergement-vps-docker-compose.md)      | Hébergement sur un VPS avec Docker Compose      |
 | [025](docs/decisions/025-metriques-openapi-et-test-de-charge.md) | Métriques, OpenAPI et test de charge            |
+| [026](docs/decisions/026-outil-de-fabrication-de-puzzles.md)     | Outil de fabrication de puzzles et catalogue    |
 
 ## Limites assumées
 

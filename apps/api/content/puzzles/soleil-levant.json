@@ -1,0 +1,40 @@
+{
+  "slug": "soleil-levant",
+  "version": 1,
+  "title": "Soleil levant",
+  "description": "Un soleil qui se lève sur la mer, sous un ciel d’étoiles et de nuages.",
+  "difficulty": 2,
+  "tags": ["paysage", "mer"],
+  "author": "Projet Irodori",
+  "license": "ORIGINAL",
+  "palette": [
+    { "number": 1, "hex": "#1D3557", "label": "Bleu nuit" },
+    { "number": 2, "hex": "#457B9D", "label": "Bleu acier" },
+    { "number": 3, "hex": "#A8DADC", "label": "Bleu pâle" },
+    { "number": 4, "hex": "#FFD166", "label": "Jaune soleil" },
+    { "number": 5, "hex": "#F77F00", "label": "Orange" },
+    { "number": 6, "hex": "#E63946", "label": "Rouge" },
+    { "number": 7, "hex": "#118AB2", "label": "Mer" },
+    { "number": 8, "hex": "#073B4C", "label": "Mer profonde" },
+    { "number": 9, "hex": "#F1FAEE", "label": "Crème" },
+    { "number": 10, "hex": "#5E3B8C", "label": "Violet" }
+  ],
+  "rows": [
+    "aaaaaaaaaaaaaaaa",
+    "1119111111191111",
+    "1111111911111111",
+    "2222222222222222",
+    "2222222222222222",
+    "3399993333333399",
+    "3333334444333333",
+    "3333544444453333",
+    "3354444444444533",
+    "3544444444444453",
+    "7777666666667777",
+    "7777755555577777",
+    "7777777447777777",
+    "8787878787878787",
+    "8888888888888888",
+    "8878887888788878"
+  ]
+}
