@@ -15,6 +15,11 @@ final class SessionStarted extends SessionEvent {
   const SessionStarted();
 }
 
+/// A session was opened outside the bloc, by accepting an invite.
+final class SessionOpened extends SessionEvent {
+  const SessionOpened();
+}
+
 /// Actions of the user: one at a time, extra taps are dropped.
 sealed class SessionSubmission extends SessionEvent {
   const SessionSubmission();
@@ -83,8 +88,10 @@ final class SessionState {
 class SessionBloc extends Bloc<SessionEvent, SessionState> {
   SessionBloc(this._repository) : super(const SessionState()) {
     on<SessionStarted>(_onStarted, transformer: droppable());
+    on<SessionOpened>(_onOpened, transformer: droppable());
     on<SessionSubmission>(_onSubmitted, transformer: droppable());
     on<_SessionExpired>(_onExpired);
+
     _expired = _repository.expired.listen((_) => add(const _SessionExpired()));
   }
 
@@ -95,6 +102,26 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
   Future<void> close() async {
     await _expired.cancel();
     return super.close();
+  }
+
+  Future<void> _onOpened(
+    SessionOpened event,
+    Emitter<SessionState> emit,
+  ) async {
+    emit(SessionState(status: state.status, busy: true));
+    try {
+      final user = await _repository.restore();
+      emit(
+        user == null
+            ? SessionState(
+                status: state.status,
+                failure: const AppFailure(ErrorCode.unknown),
+              )
+            : SessionState(status: SessionStatus.signedIn, user: user),
+      );
+    } on AppFailure catch (failure) {
+      emit(SessionState(status: state.status, failure: failure));
+    }
   }
 
   Future<void> _onStarted(

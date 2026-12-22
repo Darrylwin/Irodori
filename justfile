@@ -83,7 +83,7 @@ mobile-install:
 # Régénère les localisations et le code généré (freezed, json_serializable)
 mobile-generate:
     cd apps/mobile; flutter gen-l10n
-    cd apps/mobile; dart run build_runner build --delete-conflicting-outputs
+    cd apps/mobile; dart run build_runner build
 
 # Lance l'application, arguments transmis à flutter run (ex. --dart-define=API_BASE_URL=...)
 mobile-run *args:
@@ -95,10 +95,10 @@ mobile-spike url="http://localhost:3000":
 
 # Les dossiers sont listés pour exclure lib/l10n (code généré). Ajouter lib/features et lib/shared dès qu'ils existent.
 mobile-format:
-    cd apps/mobile; dart format lib/main.dart lib/bootstrap.dart lib/app lib/core lib/features test tool
+    cd apps/mobile; dart format lib/main.dart lib/bootstrap.dart lib/app lib/core lib/features lib/shared test tool
 
 mobile-format-check:
-    cd apps/mobile; dart format --output=none --set-exit-if-changed lib/main.dart lib/bootstrap.dart lib/app lib/core lib/features test tool
+    cd apps/mobile; dart format --output=none --set-exit-if-changed lib/main.dart lib/bootstrap.dart lib/app lib/core lib/features lib/shared test tool
 
 mobile-analyze:
     cd apps/mobile; flutter analyze --fatal-infos

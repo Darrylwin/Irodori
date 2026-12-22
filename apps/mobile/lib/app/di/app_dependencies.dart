@@ -1,8 +1,13 @@
+import 'package:app_links/app_links.dart';
 import 'package:irodori/core/config/app_config.dart';
 import 'package:irodori/core/network/api_dio.dart';
 import 'package:irodori/core/network/auth_interceptor.dart';
 import 'package:irodori/core/network/token_manager.dart';
 import 'package:irodori/core/storage/secure_token_store.dart';
+import 'package:irodori/features/catalog/data/api_catalog_repository.dart';
+import 'package:irodori/features/catalog/domain/catalog_repository.dart';
+import 'package:irodori/features/rooms/data/api_rooms_repository.dart';
+import 'package:irodori/features/rooms/domain/rooms_repository.dart';
 import 'package:irodori/features/session/data/api_session_repository.dart';
 import 'package:irodori/features/session/domain/session_repository.dart';
 
@@ -10,7 +15,12 @@ import 'package:irodori/features/session/domain/session_repository.dart';
 ///
 /// Tests build their own instance with fakes.
 final class AppDependencies {
-  const AppDependencies({required this.sessionRepository});
+  const AppDependencies({
+    required this.sessionRepository,
+    required this.catalogRepository,
+    required this.roomsRepository,
+    required this.links,
+  });
 
   factory AppDependencies.production() {
     final config = AppConfig.fromEnvironment();
@@ -22,8 +32,14 @@ final class AppDependencies {
     client.interceptors.add(AuthInterceptor(tokens: tokens, client: client));
     return AppDependencies(
       sessionRepository: ApiSessionRepository(client: client, tokens: tokens),
+      catalogRepository: ApiCatalogRepository(client),
+      roomsRepository: ApiRoomsRepository(client: client, tokens: tokens),
+      links: AppLinks().uriLinkStream,
     );
   }
 
   final SessionRepository sessionRepository;
+  final CatalogRepository catalogRepository;
+  final RoomsRepository roomsRepository;
+  final Stream<Uri> links;
 }

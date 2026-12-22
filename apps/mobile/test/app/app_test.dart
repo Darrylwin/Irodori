@@ -6,6 +6,7 @@ import 'package:irodori/core/error/app_failure.dart';
 import 'package:irodori/core/error/error_code.dart';
 import 'package:material_ui/material_ui.dart' show TextFormField;
 
+import '../support/fake_repositories.dart';
 import '../support/fake_session_repository.dart';
 
 Future<void> _pumpApp(
@@ -17,7 +18,14 @@ Future<void> _pumpApp(
   tester.platformDispatcher.localesTestValue = <Locale>[locale];
   addTearDown(tester.platformDispatcher.clearAllTestValues);
   await tester.pumpWidget(
-    App(dependencies: AppDependencies(sessionRepository: repository)),
+    App(
+      dependencies: AppDependencies(
+        sessionRepository: repository,
+        catalogRepository: EmptyCatalogRepository(),
+        roomsRepository: emptyRoomsRepository(),
+        links: const Stream<Uri>.empty(),
+      ),
+    ),
   );
   await tester.pumpAndSettle();
 }

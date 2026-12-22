@@ -1,8 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:irodori/app/home/home_screen.dart';
+import 'package:irodori/app/invite/invite_route.dart';
+import 'package:irodori/app/router/pending_invite.dart';
 import 'package:irodori/app/startup/startup_screen.dart';
 import 'package:irodori/core/routing/route_paths.dart';
+import 'package:irodori/features/catalog/presentation/puzzles_screen.dart';
+import 'package:irodori/features/rooms/presentation/join_screen.dart';
+import 'package:irodori/features/rooms/presentation/room_screen.dart';
 import 'package:irodori/features/session/presentation/login_screen.dart';
 import 'package:irodori/features/session/presentation/register_screen.dart';
 import 'package:irodori/features/session/presentation/session_bloc.dart';
@@ -20,20 +25,32 @@ const Set<String> _entryPaths = <String>{
   RoutePaths.login,
 };
 
-GoRouter createRouter(SessionBloc session, Listenable refresh) {
+GoRouter createRouter(
+  SessionBloc session,
+  Listenable refresh,
+  PendingInvite invite,
+) {
   return GoRouter(
     initialLocation: RoutePaths.startup,
     refreshListenable: refresh,
     redirect: (context, state) {
       final location = state.matchedLocation;
-      return switch (session.state.status) {
-        SessionStatus.unknown || SessionStatus.restoreFailed =>
-          location == RoutePaths.startup ? null : RoutePaths.startup,
-        SessionStatus.signedOut =>
-          _signedOutPaths.contains(location) ? null : RoutePaths.welcome,
-        SessionStatus.signedIn =>
-          _entryPaths.contains(location) ? RoutePaths.home : null,
-      };
+      final status = session.state.status;
+      if (status == SessionStatus.unknown ||
+          status == SessionStatus.restoreFailed) {
+        return location == RoutePaths.startup ? null : RoutePaths.startup;
+      }
+      final token = invite.take();
+      if (token != null) {
+        return RoutePaths.invite(token);
+      }
+      if (location.startsWith(RoutePaths.invitePrefix)) {
+        return null;
+      }
+      if (status == SessionStatus.signedOut) {
+        return _signedOutPaths.contains(location) ? null : RoutePaths.welcome;
+      }
+      return _entryPaths.contains(location) ? RoutePaths.home : null;
     },
     routes: <RouteBase>[
       GoRoute(
@@ -55,6 +72,24 @@ GoRouter createRouter(SessionBloc session, Listenable refresh) {
       GoRoute(
         path: RoutePaths.register,
         builder: (context, state) => const RegisterScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.puzzles,
+        builder: (context, state) => const PuzzlesScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.join,
+        builder: (context, state) => const JoinScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.roomPattern,
+        builder: (context, state) =>
+            RoomScreen(roomId: state.pathParameters['id'] ?? ''),
+      ),
+      GoRoute(
+        path: RoutePaths.invitePattern,
+        builder: (context, state) =>
+            InviteRoute(token: state.pathParameters['token'] ?? ''),
       ),
     ],
   );
