@@ -7,6 +7,7 @@ import 'package:irodori/core/routing/route_paths.dart';
 import 'package:irodori/features/session/presentation/session_bloc.dart';
 import 'package:irodori/features/session/presentation/session_form.dart';
 import 'package:irodori/l10n/app_localizations.dart';
+import 'package:irodori/shared/display_name.dart';
 import 'package:material_ui/material_ui.dart';
 
 class WelcomeScreen extends StatefulWidget {

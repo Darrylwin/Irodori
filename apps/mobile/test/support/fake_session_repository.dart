@@ -9,7 +9,7 @@ const User maya = User(id: 'u1', kind: UserKind.guest, displayName: 'Maya');
 final class FakeSessionRepository implements SessionRepository {
   FakeSessionRepository({this.restored, this.failure});
 
-  final User? restored;
+  User? restored;
   AppFailure? failure;
   final StreamController<void> expirations = StreamController<void>.broadcast();
 

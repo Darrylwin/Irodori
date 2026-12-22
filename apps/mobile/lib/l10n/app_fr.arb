@@ -48,5 +48,90 @@
   "errorTimeout": "Le serveur met trop de temps à répondre.",
   "errorCellNotPaintable": "Cette case ne se colorie pas.",
   "errorNothingToUndo": "Rien à annuler.",
-  "errorGeneric": "Une erreur est survenue."
+  "errorGeneric": "Une erreur est survenue.",
+  "choosePuzzle": "Choisir un puzzle",
+  "createRoom": "Créer la salle",
+  "filterAll": "Tous",
+  "difficultyEasy": "Facile",
+  "difficultyMedium": "Moyen",
+  "difficultyHard": "Difficile",
+  "puzzleDetails": "{width} × {height} · {colors} couleurs",
+  "@puzzleDetails": {
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      },
+      "colors": {
+        "type": "int"
+      }
+    }
+  },
+  "playerCount": "{count, plural, =1{1 joueur} other{{count} joueurs}}",
+  "@playerCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "room": "Salle",
+  "refresh": "Actualiser",
+  "copy": "Copier",
+  "codeForAccounts": "Code, pour les comptes",
+  "host": "Hôte",
+  "bot": "Bot",
+  "remove": "Exclure",
+  "removeConfirm": "Exclure {name} de la salle ?",
+  "@removeConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareInvite": "Créer et partager un lien",
+  "inviteLink": "Lien d'invitation",
+  "inviteUses": "{count, plural, =0{Aucune utilisation} =1{1 utilisation} other{{count} utilisations}}",
+  "@inviteUses": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "revoke": "Révoquer",
+  "endRoom": "Terminer la salle",
+  "endRoomConfirm": "Terminer la partie pour tout le monde ?",
+  "leaveRoom": "Quitter la salle",
+  "leaveRoomConfirm": "Quitter cette salle ?",
+  "joinWithCode": "Rejoindre avec un code",
+  "joinWithCodeNeedsAccount": "Rejoindre avec un code (compte requis)",
+  "roomCode": "Code de salle",
+  "join": "Rejoindre",
+  "tabPlay": "Jouer",
+  "tabRooms": "Mes salles",
+  "tabSettings": "Réglages",
+  "roomsOngoing": "En cours",
+  "roomsFinished": "Terminées",
+  "noRooms": "Aucune salle pour le moment.",
+  "loadMore": "Voir plus",
+  "inviteTitle": "Invitation à une salle",
+  "seats": "{count} / {max} joueurs",
+  "@seats": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "nameInRoomLabel": "Ton pseudo dans cette salle",
+  "joinRoom": "Rejoindre la salle",
+  "noAccountNeeded": "Aucun compte nécessaire.",
+  "close": "Fermer"
 }

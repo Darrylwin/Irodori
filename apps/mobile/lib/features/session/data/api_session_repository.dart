@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:irodori/core/error/app_failure.dart';
 import 'package:irodori/core/error/error_code.dart';
 import 'package:irodori/core/network/api_failure.dart';
+import 'package:irodori/core/network/api_guard.dart';
 import 'package:irodori/core/network/auth_interceptor.dart';
 import 'package:irodori/core/network/token_manager.dart';
 import 'package:irodori/core/storage/token_store.dart';
@@ -23,12 +24,12 @@ final class ApiSessionRepository implements SessionRepository {
   @override
   Future<User?> restore() async {
     try {
-      return await _guard(() async {
+      return await guardApi(() async {
         if (await _tokens.read() == null) {
           return null;
         }
         final response = await _client.get<Object?>('/me');
-        return UserDto.fromJson(_asJson(response.data)).toDomain();
+        return UserDto.fromJson(asJsonObject(response.data)).toDomain();
       });
     } on AppFailure catch (failure) {
       if (failure.code == ErrorCode.unauthenticated &&
@@ -95,34 +96,16 @@ final class ApiSessionRepository implements SessionRepository {
     Map<String, String> body, {
     Map<String, Object?>? extra,
   }) {
-    return _guard(() async {
+    return guardApi(() async {
       final response = await _client.post<Object?>(
         path,
         data: body,
         options: Options(extra: extra),
       );
-      final json = _asJson(response.data);
+      final json = asJsonObject(response.data);
       final user = AuthResponseDto.fromJson(json).user.toDomain();
       await _tokens.save(SessionTokens.fromJson(json));
       return user;
     });
-  }
-
-  Future<T> _guard<T>(Future<T> Function() call) async {
-    try {
-      return await call();
-    } on DioException catch (error) {
-      throw failureFromDio(error);
-    } on Exception catch (error) {
-      // Only the type: the content of a response may hold tokens.
-      throw AppFailure(ErrorCode.unknown, message: '${error.runtimeType}');
-    }
-  }
-
-  Map<String, dynamic> _asJson(Object? value) {
-    if (value is Map<String, dynamic>) {
-      return value;
-    }
-    throw const FormatException('expected a JSON object');
   }
 }

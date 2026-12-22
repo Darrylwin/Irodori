@@ -6,4 +6,13 @@ abstract final class RoutePaths {
   static const String home = '/home';
   static const String login = '/auth/login';
   static const String register = '/auth/register';
+  static const String puzzles = '/puzzles';
+  static const String join = '/join';
+  static const String roomPattern = '/room/:id';
+  static const String invitePrefix = '/i/';
+  static const String invitePattern = '/i/:token';
+
+  static String room(String id) => '/room/$id';
+
+  static String invite(String token) => '$invitePrefix$token';
 }
