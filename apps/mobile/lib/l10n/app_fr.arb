@@ -1,11 +1,52 @@
 {
   "@@locale": "fr",
   "appName": "Irodori",
-  "@appName": {
-    "description": "Nom de l'application"
-  },
   "startupTagline": "Coloriage collaboratif par numéros, en temps réel",
-  "@startupTagline": {
-    "description": "Phrase d'accroche de l'écran de démarrage"
-  }
+  "welcomeTagline": "Colorie en équipe, case par case, une image qui apparaît quand tout est juste.",
+  "welcomeFooter": "Jusqu'à 5 joueurs. Un lien d'invitation suffit pour rejoindre.",
+  "displayNameLabel": "Ton pseudo",
+  "displayNameInvalid": "1 à 24 lettres, chiffres, espaces, tirets ou soulignés",
+  "emailLabel": "E-mail",
+  "emailInvalid": "Adresse e-mail invalide",
+  "passwordLabel": "Mot de passe",
+  "passwordRequired": "Saisis ton mot de passe",
+  "passwordInvalid": "10 à 128 caractères",
+  "playAsGuest": "Jouer en invité",
+  "haveAccount": "J'ai un compte",
+  "signIn": "Se connecter",
+  "createAccount": "Créer un compte",
+  "signOut": "Se déconnecter",
+  "guestSignOutWarning": "Sans compte, tu ne pourras pas retrouver tes parties.",
+  "cancel": "Annuler",
+  "retry": "Réessayer",
+  "greeting": "Bonjour {name}",
+  "@greeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "errorValidation": "Une information saisie est invalide.",
+  "errorUnsupportedVersion": "Mets à jour l'application pour continuer.",
+  "errorSessionExpired": "Ta session a expiré.",
+  "errorInvalidCredentials": "E-mail ou mot de passe incorrect.",
+  "errorForbidden": "Tu n'as pas le droit de faire cela.",
+  "errorNotAMember": "Tu ne fais pas partie de cette salle.",
+  "errorRemoved": "Tu as été exclu de cette salle.",
+  "errorNotFound": "Introuvable.",
+  "errorCodeInvalid": "Ce code de salle n'existe pas.",
+  "errorEmailTaken": "Cette adresse est déjà utilisée.",
+  "errorRoomFull": "La salle est complète.",
+  "errorRoomClosed": "La partie est terminée.",
+  "errorRoomNotClosed": "La partie n'est pas encore terminée.",
+  "errorTooManyRooms": "Tu héberges déjà trop de parties en cours.",
+  "errorInviteInvalid": "Ce lien d'invitation n'est plus valable.",
+  "errorJournalPurged": "Le timelapse n'est plus disponible.",
+  "errorRateLimited": "Trop de tentatives. Patiente un peu.",
+  "errorNetwork": "Connexion au serveur impossible.",
+  "errorTimeout": "Le serveur met trop de temps à répondre.",
+  "errorCellNotPaintable": "Cette case ne se colorie pas.",
+  "errorNothingToUndo": "Rien à annuler.",
+  "errorGeneric": "Une erreur est survenue."
 }

@@ -1,0 +1,10 @@
+targets:
+  $default:
+    builders:
+      json_serializable:
+        options:
+          # Invalid JSON raises an Exception naming the faulty field.
+          checked: true
+      freezed:
+        options:
+          format: true
