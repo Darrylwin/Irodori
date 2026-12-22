@@ -95,10 +95,10 @@ mobile-spike url="http://localhost:3000":
 
 # Les dossiers sont listés pour exclure lib/l10n (code généré). Ajouter lib/features et lib/shared dès qu'ils existent.
 mobile-format:
-    cd apps/mobile; dart format lib/main.dart lib/bootstrap.dart lib/app lib/core test tool
+    cd apps/mobile; dart format lib/main.dart lib/bootstrap.dart lib/app lib/core lib/features test tool
 
 mobile-format-check:
-    cd apps/mobile; dart format --output=none --set-exit-if-changed lib/main.dart lib/bootstrap.dart lib/app lib/core test tool
+    cd apps/mobile; dart format --output=none --set-exit-if-changed lib/main.dart lib/bootstrap.dart lib/app lib/core lib/features test tool
 
 mobile-analyze:
     cd apps/mobile; flutter analyze --fatal-infos

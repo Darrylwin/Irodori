@@ -3,8 +3,7 @@ import 'package:material_ui/material_ui.dart';
 /// Application themes. Game colors never come from here: they belong to the
 /// puzzle (its palette).
 abstract final class AppTheme {
-  // ASSUMPTION: provisional brand color, to be replaced by the owner.
-  static const Color _seed = Color(0xFFE5532D);
+  static const Color _seed = Color(0xFFC8401F);
 
   static ThemeData light() => _build(Brightness.light);
 

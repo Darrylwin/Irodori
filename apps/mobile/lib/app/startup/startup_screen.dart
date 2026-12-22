@@ -1,15 +1,21 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:irodori/features/session/presentation/session_bloc.dart';
 import 'package:irodori/l10n/app_localizations.dart';
+import 'package:irodori/shared/failure_message.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Temporary landing screen. It is replaced by the session based redirection
-/// once the session feature exists.
+/// Shown while the session is restored, with a retry when the server cannot be
+/// reached.
 class StartupScreen extends StatelessWidget {
   const StartupScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final textTheme = Theme.of(context).textTheme;
+    final state = context.watch<SessionBloc>().state;
+    final failure = state.status == SessionStatus.restoreFailed
+        ? state.failure
+        : null;
     return Scaffold(
       body: Center(
         child: Padding(
@@ -17,13 +23,25 @@ class StartupScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text(l10n.appName, style: textTheme.displaySmall),
-              const SizedBox(height: 8),
               Text(
-                l10n.startupTagline,
-                textAlign: TextAlign.center,
-                style: textTheme.bodyLarge,
+                l10n.appName,
+                style: Theme.of(context).textTheme.displaySmall,
               ),
+              const SizedBox(height: 24),
+              if (failure == null)
+                const CircularProgressIndicator()
+              else ...<Widget>[
+                Text(
+                  failureMessage(l10n, failure),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () =>
+                      context.read<SessionBloc>().add(const SessionStarted()),
+                  child: Text(l10n.retry),
+                ),
+              ],
             ],
           ),
         ),
