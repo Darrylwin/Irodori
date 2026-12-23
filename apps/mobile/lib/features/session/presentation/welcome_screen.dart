@@ -8,6 +8,7 @@ import 'package:irodori/features/session/presentation/session_bloc.dart';
 import 'package:irodori/features/session/presentation/session_form.dart';
 import 'package:irodori/l10n/app_localizations.dart';
 import 'package:irodori/shared/display_name.dart';
+import 'package:irodori/shared/irodori_logo.dart';
 import 'package:material_ui/material_ui.dart';
 
 class WelcomeScreen extends StatefulWidget {
@@ -45,10 +46,15 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     return SessionPage(
       formKey: _form,
       children: <Widget>[
-        Text(
-          l10n.appName,
-          textAlign: TextAlign.center,
-          style: textTheme.displayMedium,
+        const Center(child: IrodoriLogo()),
+        const SizedBox(height: 16),
+        // The logo already announces the name.
+        ExcludeSemantics(
+          child: Text(
+            l10n.appName,
+            textAlign: TextAlign.center,
+            style: textTheme.displayMedium,
+          ),
         ),
         const SizedBox(height: 8),
         Text(l10n.welcomeTagline, textAlign: TextAlign.center),
