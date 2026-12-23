@@ -2,7 +2,10 @@
 final class AppConfig {
   AppConfig._(this.apiBaseUri);
 
-  factory AppConfig.fromEnvironment() => AppConfig.parse(_apiBaseUrlDefine);
+  /// There is no default value: a build without configuration fails at
+  /// startup instead of silently calling the wrong server.
+  factory AppConfig.fromEnvironment() =>
+      AppConfig.parse(const String.fromEnvironment('API_BASE_URL'));
 
   /// Validates [apiBaseUrl]: `http(s)://host[:port]`, without path, query or
   /// fragment. Throws [FormatException] otherwise, so a bad value fails at
@@ -24,14 +27,6 @@ final class AppConfig {
     }
     return AppConfig._(uri.replace(path: ''));
   }
-
-  // ASSUMPTION: 10.0.2.2 is the host machine seen from the Android emulator.
-  // A physical device needs the LAN address of the machine, or
-  // `adb reverse tcp:3000 tcp:3000` together with http://localhost:3000.
-  static const String _apiBaseUrlDefine = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:3000',
-  );
 
   /// Server origin, without trailing slash.
   final Uri apiBaseUri;

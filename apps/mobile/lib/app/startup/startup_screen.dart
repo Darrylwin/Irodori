@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:irodori/features/session/presentation/session_bloc.dart';
 import 'package:irodori/l10n/app_localizations.dart';
 import 'package:irodori/shared/failure_message.dart';
+import 'package:irodori/shared/irodori_logo.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Shown while the session is restored, with a retry when the server cannot be
@@ -18,14 +19,19 @@ class StartupScreen extends StatelessWidget {
         : null;
     return Scaffold(
       body: Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text(
-                l10n.appName,
-                style: Theme.of(context).textTheme.displaySmall,
+              const IrodoriLogo(),
+              const SizedBox(height: 16),
+              // The logo already announces the name.
+              ExcludeSemantics(
+                child: Text(
+                  l10n.appName,
+                  style: Theme.of(context).textTheme.displaySmall,
+                ),
               ),
               const SizedBox(height: 24),
               if (failure == null)
