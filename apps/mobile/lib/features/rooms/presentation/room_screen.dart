@@ -55,19 +55,23 @@ class _RoomScreenState extends State<RoomScreen> {
     String message,
     String label,
     Future<bool> Function() action, {
-    bool closesScreen = false,
+    int screensToClose = 0,
   }) async {
+    final router = GoRouter.of(context);
     final confirmed = await confirmAction(
       context,
       message: message,
       actionLabel: label,
     );
-    if (confirmed && await action() && closesScreen && mounted) {
-      if (context.canPop()) {
-        context.pop();
-      } else {
-        context.go(RoutePaths.home);
+    if (!confirmed || !await action()) {
+      return;
+    }
+    for (var i = 0; i < screensToClose; i++) {
+      if (!router.canPop()) {
+        router.go(RoutePaths.home);
+        return;
       }
+      router.pop();
     }
   }
 
@@ -171,7 +175,7 @@ class _RoomScreenState extends State<RoomScreen> {
                       l10n.endRoomConfirm,
                       l10n.endRoom,
                       _room.end,
-                      closesScreen: true,
+                      screensToClose: 1,
                     ),
                   ),
             child: Text(l10n.endRoom),
@@ -185,7 +189,7 @@ class _RoomScreenState extends State<RoomScreen> {
                     l10n.leaveRoomConfirm,
                     l10n.leaveRoom,
                     _room.leave,
-                    closesScreen: true,
+                    screensToClose: 2,
                   ),
                 ),
           child: Text(l10n.leaveRoom),

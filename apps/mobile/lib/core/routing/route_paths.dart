@@ -15,4 +15,8 @@ abstract final class RoutePaths {
   static String room(String id) => '/room/$id';
 
   static String invite(String token) => '$invitePrefix$token';
+
+  static const String roomPanelPattern = '/room/:id/panel';
+
+  static String roomPanel(String id) => '/room/$id/panel';
 }

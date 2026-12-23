@@ -24,6 +24,7 @@ Future<void> _pumpApp(
         catalogRepository: EmptyCatalogRepository(),
         roomsRepository: emptyRoomsRepository(),
         links: const Stream<Uri>.empty(),
+        gameSessionFactory: (_, _) => throw StateError('not used'),
       ),
     ),
   );

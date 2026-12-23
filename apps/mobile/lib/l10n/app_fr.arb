@@ -133,5 +133,29 @@
   "nameInRoomLabel": "Ton pseudo dans cette salle",
   "joinRoom": "Rejoindre la salle",
   "noAccountNeeded": "Aucun compte nécessaire.",
-  "close": "Fermer"
+  "close": "Fermer",
+  "players": "Joueurs",
+  "progress": "Progression {percent} %",
+  "@progress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "colorLabel": "Couleur {number}",
+  "@colorLabel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "eraser": "Gomme",
+  "undo": "Annuler",
+  "linkConnected": "Connecté",
+  "linkConnecting": "Connexion…",
+  "linkReconnecting": "Reconnexion…",
+  "linkReplaced": "La partie a été ouverte sur un autre appareil.",
+  "backHome": "Retour à l'accueil"
 }

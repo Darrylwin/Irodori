@@ -89,16 +89,12 @@ mobile-generate:
 mobile-run *args:
     cd apps/mobile; flutter run {{ args }}
 
-# Preuve manuelle du temps réel contre un serveur lancé
-mobile-spike url="http://localhost:3000":
-    cd apps/mobile; dart run tool/realtime_spike.dart {{ url }}
-
-# Les dossiers sont listés pour exclure lib/l10n (code généré). Ajouter lib/features et lib/shared dès qu'ils existent.
+# Les dossiers sont listés pour exclure lib/l10n (code généré).
 mobile-format:
-    cd apps/mobile; dart format lib/main.dart lib/bootstrap.dart lib/app lib/core lib/features lib/shared test tool
+    cd apps/mobile; dart format lib/main.dart lib/bootstrap.dart lib/app lib/core lib/features lib/shared test
 
 mobile-format-check:
-    cd apps/mobile; dart format --output=none --set-exit-if-changed lib/main.dart lib/bootstrap.dart lib/app lib/core lib/features lib/shared test tool
+    cd apps/mobile; dart format --output=none --set-exit-if-changed lib/main.dart lib/bootstrap.dart lib/app lib/core lib/features lib/shared test
 
 mobile-analyze:
     cd apps/mobile; flutter analyze --fatal-infos

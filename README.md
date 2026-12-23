@@ -99,16 +99,6 @@ les localisations, `just mobile-generate` régénère tout. Le contrôle complet
 (format, analyse
 sans aucun avertissement, tests, dont le test des règles de dépendance entre couches).
 
-Pour vérifier le temps réel sans émulateur, contre le serveur lancé :
-
-```
-just mobile-spike
-```
-
-Le script crée deux invités et une salle, peint, coupe la connexion puis vérifie la reprise en
-`delta`. C'est une preuve manuelle : la CI l'analyse et vérifie son format, mais ne l'exécute pas
-(il faut un serveur lancé).
-
 ## Tests et qualité
 
 ```

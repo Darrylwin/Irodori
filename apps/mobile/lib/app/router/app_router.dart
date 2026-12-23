@@ -6,6 +6,7 @@ import 'package:irodori/app/router/pending_invite.dart';
 import 'package:irodori/app/startup/startup_screen.dart';
 import 'package:irodori/core/routing/route_paths.dart';
 import 'package:irodori/features/catalog/presentation/puzzles_screen.dart';
+import 'package:irodori/features/game/presentation/game_screen.dart';
 import 'package:irodori/features/rooms/presentation/join_screen.dart';
 import 'package:irodori/features/rooms/presentation/room_screen.dart';
 import 'package:irodori/features/session/presentation/login_screen.dart';
@@ -83,6 +84,13 @@ GoRouter createRouter(
       ),
       GoRoute(
         path: RoutePaths.roomPattern,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          return GameScreen(key: ValueKey<String>(id), roomId: id);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.roomPanelPattern,
         builder: (context, state) =>
             RoomScreen(roomId: state.pathParameters['id'] ?? ''),
       ),
