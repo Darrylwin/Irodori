@@ -19,6 +19,12 @@ const Duration _joinRetry = Duration(seconds: 3);
 /// The server allows five joins per minute and per connection.
 const Duration _limitedJoinRetry = Duration(seconds: 15);
 
+/// Answers that cannot be used, in a row, before giving up.
+const int _maxBrokenJoins = 3;
+
+/// The server disconnects after too many refusals within this window.
+const int _throttleWindowMs = 10000;
+
 /// Owns the connection and the timers of one game, and runs the effects of
 /// [GameReducer].
 class GameSession {
@@ -57,6 +63,8 @@ class GameSession {
   Timer? _retryTimer;
   int _connection = 0;
   int _joinAttempt = 0;
+  int _brokenJoins = 0;
+  int? _limitedAtMs;
   bool _over = false;
 
   Stream<GameSnapshot> get snapshots => _snapshots.stream;
@@ -147,7 +155,7 @@ class GameSession {
         _joinAttempt++;
         _retryTimer?.cancel();
         if (byServer) {
-          _end(LinkStatus.replaced);
+          _end(_serverClosure());
         } else {
           _link = LinkStatus.reconnecting;
           _apply(const ConnectionLost());
@@ -165,6 +173,14 @@ class GameSession {
       case CursorMessage(:final position):
         _cursors.add(position);
     }
+  }
+
+  /// The server gives no reason: recent rate limit refusals are the only clue.
+  LinkStatus _serverClosure() {
+    final limitedAt = _limitedAtMs;
+    return limitedAt != null && _nowMs() - limitedAt <= _throttleWindowMs
+        ? LinkStatus.throttled
+        : LinkStatus.replaced;
   }
 
   void _applyChange(RoomChange change) {
@@ -226,6 +242,7 @@ class GameSession {
       if (attempt != _joinAttempt || _over) {
         return;
       }
+      _brokenJoins = 0;
       _participantId = answer.participantId;
       _members = answer.members;
       _present = answer.present;
@@ -248,15 +265,26 @@ class GameSession {
           _end(LinkStatus.closed);
         case ErrorCode.notAMember || ErrorCode.removedFromRoom:
           _end(LinkStatus.removed);
+        case ErrorCode.unsupportedVersion:
+          _end(LinkStatus.outdated);
+        case ErrorCode.unknown ||
+            ErrorCode.internal ||
+            ErrorCode.validationFailed:
+          if (++_brokenJoins >= _maxBrokenJoins) {
+            _end(LinkStatus.failed);
+          } else {
+            _retryJoin(effect, _joinRetry);
+          }
+        case ErrorCode.rateLimited:
+          _retryJoin(effect, _limitedJoinRetry);
         default:
-          _retryTimer = Timer(
-            failure.code == ErrorCode.rateLimited
-                ? _limitedJoinRetry
-                : _joinRetry,
-            () => unawaited(_join(effect)),
-          );
+          _retryJoin(effect, _joinRetry);
       }
     }
+  }
+
+  void _retryJoin(JoinRoom effect, Duration delay) {
+    _retryTimer = Timer(delay, () => unawaited(_join(effect)));
   }
 
   Future<void> _send(PendingOp op) async {
@@ -274,6 +302,9 @@ class GameSession {
         _apply(CommandAccepted(op.opId, seq: seq));
       }
     } on AppFailure catch (failure) {
+      if (failure.code == ErrorCode.rateLimited) {
+        _limitedAtMs = _nowMs();
+      }
       if (connection != _connection || _over) {
         return;
       }

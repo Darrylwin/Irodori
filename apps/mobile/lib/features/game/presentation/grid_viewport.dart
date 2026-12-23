@@ -37,6 +37,8 @@ final class GridViewport {
   /// Top left corner of the grid on screen.
   final Offset origin;
 
+  double get _fitCell => min(size.width / columns, size.height / rows);
+
   /// May be outside the grid.
   (int, int) cellAt(Offset position) {
     final local = position - origin;
@@ -50,19 +52,45 @@ final class GridViewport {
     required Offset focal,
     required double factor,
   }) {
-    final fitCell = min(size.width / columns, size.height / rows);
+    final nextCell = _boundedCell(cell * factor, _fitCell);
+    return _placed(
+      size,
+      nextCell,
+      focal - (previousFocal - origin) * (nextCell / cell),
+    );
+  }
+
+  /// The view changed size, for example when a player joins. A zoomed grid
+  /// keeps its zoom and the point at the center of the view.
+  GridViewport resized(Size next) {
+    final fitted = GridViewport.fit(next, columns, rows);
+    if (cell <= _fitCell) {
+      return fitted;
+    }
+    final nextCell = _boundedCell(cell, fitted.cell);
+    final center = next.center(Offset.zero);
+    return _placed(
+      next,
+      nextCell,
+      center - (size.center(Offset.zero) - origin) * (nextCell / cell),
+    );
+  }
+
+  static double _boundedCell(double wanted, double fitCell) {
     // Kept apart: inside `clamp`, `max` would be inferred as `num`.
     final largestCell = max(fitCell, _maxCellSize);
-    final nextCell = (cell * factor).clamp(fitCell, largestCell);
-    final next = focal - (previousFocal - origin) * (nextCell / cell);
+    return wanted.clamp(fitCell, largestCell);
+  }
+
+  GridViewport _placed(Size view, double side, Offset wanted) {
     return GridViewport._(
       columns: columns,
       rows: rows,
-      size: size,
-      cell: nextCell,
+      size: view,
+      cell: side,
       origin: Offset(
-        _bounded(next.dx, size.width, nextCell * columns),
-        _bounded(next.dy, size.height, nextCell * rows),
+        _bounded(wanted.dx, view.width, side * columns),
+        _bounded(wanted.dy, view.height, side * rows),
       ),
     );
   }

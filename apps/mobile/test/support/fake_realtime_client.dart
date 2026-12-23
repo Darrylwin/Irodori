@@ -11,6 +11,7 @@ final class FakeRealtimeClient implements RealtimeClient {
   final List<({int? lastSeq, int? epoch})> joins =
       <({int? lastSeq, int? epoch})>[];
   final List<String> sent = <String>[];
+  AppFailure? joinFailure;
   AppFailure? commandFailure;
   int epoch = 0;
 
@@ -25,6 +26,10 @@ final class FakeRealtimeClient implements RealtimeClient {
   @override
   Future<JoinAnswer> join(String roomId, {int? lastSeq, int? epoch}) async {
     joins.add((lastSeq: lastSeq, epoch: epoch));
+    final failure = joinFailure;
+    if (failure != null) {
+      throw failure;
+    }
     return JoinAnswer(
       participantId: 'me',
       epoch: this.epoch,

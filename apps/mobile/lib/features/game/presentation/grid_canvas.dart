@@ -46,14 +46,16 @@ class _GridCanvasState extends State<GridCanvas> {
       builder: (context, constraints) {
         final size = constraints.biggest;
         var viewport = _viewport;
-        if (viewport == null || viewport.size != size) {
+        if (viewport == null) {
           viewport = GridViewport.fit(
             size,
             widget.puzzle.width,
             widget.puzzle.height,
           );
-          _viewport = viewport;
+        } else if (viewport.size != size) {
+          viewport = viewport.resized(size);
         }
+        _viewport = viewport;
         return Listener(
           behavior: HitTestBehavior.opaque,
           onPointerDown: _down,

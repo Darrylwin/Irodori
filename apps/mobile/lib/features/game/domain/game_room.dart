@@ -30,12 +30,23 @@ final class RoomClosed extends RoomChange {
   final RoomStatus status;
 }
 
-/// [replaced], [removed], [closed] and [signedOut] are final.
+/// Every status after [reconnecting] is final.
 enum LinkStatus {
   connecting,
   synced,
   reconnecting,
+
+  /// Another connection of the same player took over.
   replaced,
+
+  /// The server closed a connection that sent too many commands.
+  throttled,
+
+  /// The server does not speak the protocol version of this application.
+  outdated,
+
+  /// The room cannot be joined: retrying would not help.
+  failed,
   removed,
   closed,
   signedOut,
