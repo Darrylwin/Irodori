@@ -1,0 +1,18 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: [ /apps/api, /tools/ingest-puzzle ]
+    schedule:
+      interval: monthly
+    ignore:
+      # Prisma 7 is a breaking migration (ADR 018).
+      - dependency-name: "*prisma*"
+        update-types: [ version-update:semver-major ]
+  - package-ecosystem: pub
+    directory: /apps/mobile
+    schedule:
+      interval: monthly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

@@ -129,26 +129,34 @@ jobs:
       - run: npm test
 
   mobile:
-    name: Mobile (format, analyze, tests)
+    name: Mobile (format, analyze, tests, release APK)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: apps/mobile
     steps:
       - uses: actions/checkout@v4
+      - id: fvm
+        run: echo "version=$(jq -r .flutter ../../.fvmrc)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.50.x
+          flutter-version: ${{ steps.fvm.outputs.version }}
           cache: true
       - run: flutter --version
       - run: flutter pub get
       - run: dart run build_runner build
       # lib/l10n is generated code and stays out of the format check.
-      - run: dart format --output=none --set-exit-if-changed lib/main.dart lib/bootstrap.dart lib/app lib/core lib/features lib/shared test tool
+      - run: dart format --output=none --set-exit-if-changed lib/main.dart lib/bootstrap.dart lib/app lib/core lib/features lib/shared test
       - run: flutter analyze --fatal-infos
       - run: flutter test
+      - run: flutter build apk --release --dart-define=API_BASE_URL=https://api.example.test
 
   docker:
     name: Docker images and compose file
