@@ -9,6 +9,7 @@ import 'package:irodori/app/router/session_listenable.dart';
 import 'package:irodori/app/theme/app_theme.dart';
 import 'package:irodori/core/routing/invite_link.dart';
 import 'package:irodori/features/catalog/domain/catalog_repository.dart';
+import 'package:irodori/features/game/application/game_session_factory.dart';
 import 'package:irodori/features/rooms/domain/rooms_repository.dart';
 import 'package:irodori/features/session/presentation/session_bloc.dart';
 import 'package:irodori/l10n/app_localizations.dart';
@@ -69,6 +70,9 @@ class _AppState extends State<App> {
         ),
         RepositoryProvider<RoomsRepository>.value(
           value: widget.dependencies.roomsRepository,
+        ),
+        RepositoryProvider<GameSessionFactory>.value(
+          value: widget.dependencies.gameSessionFactory,
         ),
       ],
       child: BlocProvider<SessionBloc>.value(

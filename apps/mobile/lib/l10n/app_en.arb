@@ -82,5 +82,15 @@
   "nameInRoomLabel": "Your nickname in this room",
   "joinRoom": "Join the room",
   "noAccountNeeded": "No account needed.",
-  "close": "Close"
+  "close": "Close",
+  "players": "Players",
+  "progress": "Progress {percent}%",
+  "colorLabel": "Color {number}",
+  "eraser": "Eraser",
+  "undo": "Undo",
+  "linkConnected": "Connected",
+  "linkConnecting": "Connecting…",
+  "linkReconnecting": "Reconnecting…",
+  "linkReplaced": "This game was opened on another device.",
+  "backHome": "Back home"
 }

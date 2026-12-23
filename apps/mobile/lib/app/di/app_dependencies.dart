@@ -6,6 +6,9 @@ import 'package:irodori/core/network/token_manager.dart';
 import 'package:irodori/core/storage/secure_token_store.dart';
 import 'package:irodori/features/catalog/data/api_catalog_repository.dart';
 import 'package:irodori/features/catalog/domain/catalog_repository.dart';
+import 'package:irodori/features/game/application/game_session.dart';
+import 'package:irodori/features/game/application/game_session_factory.dart';
+import 'package:irodori/features/game/data/socket_realtime_client.dart';
 import 'package:irodori/features/rooms/data/api_rooms_repository.dart';
 import 'package:irodori/features/rooms/domain/rooms_repository.dart';
 import 'package:irodori/features/session/data/api_session_repository.dart';
@@ -20,6 +23,7 @@ final class AppDependencies {
     required this.catalogRepository,
     required this.roomsRepository,
     required this.links,
+    required this.gameSessionFactory,
   });
 
   factory AppDependencies.production() {
@@ -35,6 +39,11 @@ final class AppDependencies {
       catalogRepository: ApiCatalogRepository(client),
       roomsRepository: ApiRoomsRepository(client: client, tokens: tokens),
       links: AppLinks().uriLinkStream,
+      gameSessionFactory: (roomId, target) => GameSession(
+        client: SocketRealtimeClient(playUri: config.playUri, tokens: tokens),
+        roomId: roomId,
+        target: target,
+      ),
     );
   }
 
@@ -42,4 +51,5 @@ final class AppDependencies {
   final CatalogRepository catalogRepository;
   final RoomsRepository roomsRepository;
   final Stream<Uri> links;
+  final GameSessionFactory gameSessionFactory;
 }

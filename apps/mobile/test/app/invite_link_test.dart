@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:irodori/app/app.dart';
 import 'package:irodori/app/di/app_dependencies.dart';
+import 'package:irodori/features/game/presentation/game_screen.dart';
 import 'package:irodori/features/rooms/domain/room.dart';
-import 'package:material_ui/material_ui.dart' show TextFormField, FilledButton;
+import 'package:material_ui/material_ui.dart'
+    show FilledButton, Text, TextFormField;
 import 'package:mocktail/mocktail.dart';
 
 import '../support/fake_repositories.dart';
@@ -54,6 +56,7 @@ void main() {
           sessionRepository: session,
           catalogRepository: EmptyCatalogRepository(),
           roomsRepository: rooms,
+          gameSessionFactory: (_, _) => throw StateError('not used'),
           links: links.stream,
         ),
       ),
@@ -67,6 +70,10 @@ void main() {
     await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
 
-    expect(find.text('AB3D9Z'), findsOneWidget);
+    final visible = tester
+        .widgetList<Text>(find.byType(Text))
+        .map((text) => text.data)
+        .join(' | ');
+    expect(find.byType(GameScreen), findsOneWidget, reason: visible);
   });
 }
