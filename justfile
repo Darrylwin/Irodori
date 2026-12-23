@@ -1,5 +1,9 @@
 set windows-shell := ["pwsh.exe", "-NoLogo", "-NoProfile", "-Command"]
 
+flutter := "fvm flutter"
+dart := "fvm dart"
+dart_sources := "lib/main.dart lib/bootstrap.dart lib/app lib/core lib/features lib/shared test"
+
 default:
     @just --list
 
@@ -78,29 +82,44 @@ check: api-format-check api-lint api-typecheck api-deps api-test api-test-e2e ap
 
 # Récupère les dépendances (génère aussi les localisations)
 mobile-install:
-    cd apps/mobile; flutter pub get
+    cd apps/mobile; {{ flutter }} pub get
 
 # Régénère les localisations et le code généré (freezed, json_serializable)
 mobile-generate:
-    cd apps/mobile; flutter gen-l10n
-    cd apps/mobile; dart run build_runner build
+    cd apps/mobile; {{ flutter }} gen-l10n
+    cd apps/mobile; {{ dart }} run build_runner build
 
-# Lance l'application, arguments transmis à flutter run (ex. --dart-define=API_BASE_URL=...)
+# Lance sur l'émulateur (apps/mobile/.env)
 mobile-run *args:
-    cd apps/mobile; flutter run {{ args }}
+    cd apps/mobile; {{ flutter }} run --dart-define-from-file=.env {{ args }}
+
+# Lance sur un appareil USB (apps/mobile/.env.device)
+mobile-run-device *args:
+    adb reverse tcp:3000 tcp:3000
+    cd apps/mobile; {{ flutter }} run --dart-define-from-file=.env.device {{ args }}
+
+# APK de release pour le serveur donné (https obligatoire en production)
+mobile-apk url:
+    cd apps/mobile; {{ flutter }} build apk --release --obfuscate --split-debug-info=build/symbols --dart-define=API_BASE_URL={{ url }}
+
+# Régénère le logo, l'icône et l'écran de lancement
+mobile-logo:
+    node tools/brand/generate-logo.mjs
+    cd apps/mobile; {{ dart }} run flutter_launcher_icons
+    cd apps/mobile; {{ dart }} run flutter_native_splash:create
 
 # Les dossiers sont listés pour exclure lib/l10n (code généré).
 mobile-format:
-    cd apps/mobile; dart format lib/main.dart lib/bootstrap.dart lib/app lib/core lib/features lib/shared test
+    cd apps/mobile; {{ dart }} format {{ dart_sources }}
 
 mobile-format-check:
-    cd apps/mobile; dart format --output=none --set-exit-if-changed lib/main.dart lib/bootstrap.dart lib/app lib/core lib/features lib/shared test
+    cd apps/mobile; {{ dart }} format --output=none --set-exit-if-changed {{ dart_sources }}
 
 mobile-analyze:
-    cd apps/mobile; flutter analyze --fatal-infos
+    cd apps/mobile; {{ flutter }} analyze --fatal-infos
 
 mobile-test:
-    cd apps/mobile; flutter test
+    cd apps/mobile; {{ flutter }} test
 
-# Tout ce que la CI exécutera côté mobile
+# Tout ce que la CI vérifie côté mobile, hors APK
 mobile-check: mobile-format-check mobile-analyze mobile-test

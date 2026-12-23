@@ -2,14 +2,21 @@
 .DS_Store
 Thumbs.db
 
-# Editors
+# Editors: only the shared VS Code configuration is versioned
 .idea/
-.vscode/
+.vscode/*
+!.vscode/launch.json
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# Flutter SDK link managed by fvm
+.fvm/
 
 # Secrets (chaque app fournit son .env.example)
 .env
 .env.*
 !.env.example
+!.env.*.example
 
 # Production deployment
 deploy/production.env

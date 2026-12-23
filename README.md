@@ -35,17 +35,16 @@ Vue d'ensemble détaillée : [.github/ARCHITECTURE.md](.github/ARCHITECTURE.md).
 
 ## Protocole
 
-REST pour le requête/réponse (comptes, salles, invitations, puzzles, résultat, timelapse),
-Socket.IO pour le temps réel d'une salle. JSON, enveloppes versionnées. Le client envoie des
-commandes identifiées par un `opId`, le serveur les séquence par salle et diffuse des événements.
-À la reconnexion, le client envoie `room.join { lastSeq, epoch }` et reçoit les événements
-manquants ou l'état complet.
+REST pour le requête/réponse, Socket.IO pour le temps réel d'une salle. JSON, enveloppes
+versionnées. Le client envoie des commandes identifiées par un `opId`, le serveur les séquence par
+salle et diffuse des événements. À la reconnexion, le client envoie
+`room.join { lastSeq, epoch }` et reçoit les événements manquants ou l'état complet.
 
 - Contrat complet : [docs/protocol.md](docs/protocol.md)
 - Contrat REST généré : [contracts/openapi.json](contracts/openapi.json)
 - Exemples partagés avec le client : [contracts/fixtures](contracts/fixtures)
 
-## Lancer en local
+## Lancer le serveur
 
 Prérequis : Node 24 (voir `.nvmrc`), Docker, [just](https://github.com/casey/just).
 
@@ -72,32 +71,18 @@ just api-dev
 
 ## Application mobile
 
-Client Flutter dans `apps/mobile`.
-Prérequis : Flutter 3.50.2 ou plus, un émulateur ou un appareil Android. iOS n'est pas testé sur le
-poste de développement actuel.
+Client Flutter dans `apps/mobile`, version figée par `.fvmrc`. iOS n'est pas testé.
 
 ```
-docker compose up --build
+Copy-Item apps/mobile/.env.example apps/mobile/.env
 just mobile-install
+just mobile-generate
 just mobile-run
 ```
 
-L'URL du serveur se règle par `--dart-define`. Par défaut : `http://10.0.2.2:3000` (la machine hôte
-vue depuis
-l'émulateur Android). Sur un appareil physique, utiliser l'adresse de la machine sur le réseau
-local :
-
-```
-just mobile-run --dart-define=API_BASE_URL=http://192.168.1.20:3000
-```
-
-ou `adb reverse tcp:3000 tcp:3000` avec `--dart-define=API_BASE_URL=http://localhost:3000`.
-
-Les fichiers générés (`*.g.dart`, `*.freezed.dart`, localisations) ne sont pas commités :
-`just mobile-install` génère
-les localisations, `just mobile-generate` régénère tout. Le contrôle complet est `just mobile-check`
-(format, analyse
-sans aucun avertissement, tests, dont le test des règles de dépendance entre couches).
+L'adresse du serveur (`API_BASE_URL`) est obligatoire et compilée dans l'application. Appareil
+physique, configurations VS Code, logo et release :
+[docs/mobile-development.md](docs/mobile-development.md).
 
 ## Tests et qualité
 
@@ -117,7 +102,7 @@ just mobile-check
 Les tests d'intégration et de bout en bout utilisent un vrai Redis (base logique 15) et des
 conteneurs PostgreSQL jetables sur lesquels les vraies migrations sont appliquées. Les propriétés
 du moteur (`fast-check`) ont une graine fixe : `PROP_SEED` et `PROP_RUNS` permettent d'explorer
-davantage. La CI (`.github/workflows/ci.yml`) exécute les mêmes contrôles.
+davantage. La CI (`.github/workflows/ci.yml`) vérifie aussi que l'APK de release se construit.
 
 Après toute modification d'une route ou d'un schéma de réponse : `just api-openapi`, puis commiter
 `contracts/openapi.json` (un test échoue s'il est périmé).
@@ -125,9 +110,7 @@ Après toute modification d'une route ou d'un schéma de réponse : `just api-op
 ## Catalogue de puzzles
 
 Les puzzles sont des fichiers JSON de `apps/api/content/puzzles`, chargés dans la base par le seed
-(`just api-db-seed`).
-La palette appartient au puzzle : le client affiche les couleurs que l'API
-renvoie pour le puzzle de la salle. Les licences sont consignées dans
+(`just api-db-seed`). La palette appartient au puzzle. Les licences sont consignées dans
 [`apps/api/content/puzzles/LICENSES.md`](apps/api/content/puzzles/LICENSES.md).
 
 Pour fabriquer un puzzle depuis une image : [tools/ingest-puzzle](tools/ingest-puzzle/README.md)
@@ -145,14 +128,10 @@ just api-load
 Sous Git Bash : `DATABASE_URL=postgresql://irodori:irodori@localhost:5432/irodori just api-load`.
 
 Cinq clients, 20 lots par seconde chacun, 5 minutes par défaut (`LOAD_CLIENTS`, `LOAD_RATE`,
-`LOAD_DURATION_S`, `LOAD_BATCH_CELLS`, `LOAD_BASE_URL`). Le script mesure la latence des accusés,
-le retard de flush et les événements perdus. Il sort en erreur si une vérification de correction
-échoue, et si un
-objectif de latence n'est pas tenu (sauf `LOAD_LATENCY_CHECKS=false`). La CI en lance une variante
-courte, sans
-objectifs de latence, qui ne dépend pas de la machine (ADR 025). Le serveur limite la création
-d'invités à 10 par
-minute et par adresse : attendre une minute entre deux exécutions.
+`LOAD_DURATION_S`, `LOAD_BATCH_CELLS`, `LOAD_BASE_URL`). Le script sort en erreur si une
+vérification de correction échoue, ou si un objectif de latence n'est pas tenu (sauf
+`LOAD_LATENCY_CHECKS=false`). La CI en lance une variante courte, sans objectifs de latence (ADR
+025). Le serveur limite la création d'invités à 10 par minute et par adresse.
 
 Mesures publiées : [docs/load-test.md](docs/load-test.md).
 
@@ -167,20 +146,17 @@ docker compose --env-file production.env -f compose.prod.yml up -d --build
 ```
 
 Caddy obtient le certificat TLS de `APP_DOMAIN` (le DNS doit déjà pointer vers la machine). Les
-sauvegardes quotidiennes sont faites par `deploy/backup.sh` (cron, voir l'en-tête du script) et
-doivent être copiées hors de la machine. L'API écrit une ligne de métriques par minute dans ses
-journaux (`docker compose ... logs api`).
+sauvegardes quotidiennes sont faites par `deploy/backup.sh` et doivent être copiées hors de la
+machine. L'API écrit une ligne de métriques par minute dans ses journaux.
 
 ## Limites assumées
 
 - Une seule instance du serveur : le multi-instance est préparé mais non activé.
 - Redis en persistance AOF toutes les secondes : un crash peut perdre jusqu'à environ une
   seconde d'événements, gérée par l'`epoch` de la salle.
-- Une seule machine : pas de haute disponibilité, sauvegardes locales tant qu'elles ne sont pas
-  copiées ailleurs.
+- Une seule machine : pas de haute disponibilité.
 - Aucun mode hors-ligne.
-- Aucune vérification d'e-mail ni réinitialisation de mot de passe : l'inscription révèle qu'une
-  adresse est déjà utilisée.
+- Aucune vérification d'e-mail ni réinitialisation de mot de passe.
 - Pas de téléversement d'images par les utilisateurs.
 
 ## Contribuer et sécurité
@@ -195,4 +171,4 @@ journaux (`docker compose ... logs api`).
 
 Code sous licence [GNU AGPL v3](LICENSE). Toute version modifiée proposée à des utilisateurs à
 travers un réseau doit mettre son code source à leur disposition. Les puzzles ont leurs propres
-licences, consignées dans `apps/api/content/puzzles/LICENSES.md`.
+licences.

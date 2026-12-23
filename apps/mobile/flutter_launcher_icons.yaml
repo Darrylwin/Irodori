@@ -1,0 +1,10 @@
+flutter_launcher_icons:
+  android: true
+  ios: false
+  # Set here: the tool cannot read it from build.gradle.kts.
+  min_sdk_android: 24
+  image_path: assets/brand/icon.png
+  adaptive_icon_background: "#FBF7F0"
+  adaptive_icon_foreground: assets/brand/icon_foreground.png
+  adaptive_icon_foreground_inset: 0
+  adaptive_icon_monochrome: assets/brand/icon_monochrome.png
