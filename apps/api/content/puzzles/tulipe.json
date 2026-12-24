@@ -1,0 +1,36 @@
+{
+  "slug": "tulipe",
+  "version": 1,
+  "title": "Tulipe",
+  "description": "Une tulipe rose en pleine floraison.",
+  "difficulty": 1,
+  "tags": ["nature", "printemps"],
+  "author": "Projet Irodori",
+  "license": "ORIGINAL",
+  "palette": [
+    { "number": 1, "hex": "#F1FAEE", "label": "Fond" },
+    { "number": 2, "hex": "#F72585", "label": "Rose" },
+    { "number": 3, "hex": "#B5179E", "label": "Rose foncé" },
+    { "number": 4, "hex": "#3A7D44", "label": "Tige" },
+    { "number": 5, "hex": "#6A994E", "label": "Feuille" },
+    { "number": 6, "hex": "#8B5E3C", "label": "Terre" }
+  ],
+  "rows": [
+    "1111111111111111",
+    "1111211221121111",
+    "1111221221221111",
+    "1111222222221111",
+    "1111232222321111",
+    "1111232222321111",
+    "1111223333221111",
+    "1111122222211111",
+    "1111111441111111",
+    "1155111441115511",
+    "1155511441155511",
+    "1115551441555111",
+    "1111555445551111",
+    "1111111441111111",
+    "6666666666666666",
+    "6666666666666666"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "slug": "papillon",
+  "version": 1,
+  "title": "Papillon",
+  "description": "Un papillon aux ailes orange et violettes.",
+  "difficulty": 1,
+  "tags": ["animal", "nature"],
+  "author": "Projet Irodori",
+  "license": "ORIGINAL",
+  "palette": [
+    { "number": 1, "hex": "#CAF0F8", "label": "Ciel" },
+    { "number": 2, "hex": "#F77F00", "label": "Orange" },
+    { "number": 3, "hex": "#FFD166", "label": "Jaune" },
+    { "number": 4, "hex": "#5E3B8C", "label": "Violet" },
+    { "number": 5, "hex": "#1B1B1E", "label": "Corps" },
+    { "number": 6, "hex": "#F72585", "label": "Rose" }
+  ],
+  "rows": [
+    "1111111111111111",
+    "1111151111511111",
+    "1222115115112221",
+    "1222211551122221",
+    "1233221551223321",
+    "1233322552233321",
+    "1223322552233221",
+    "1122222552222211",
+    "1114444554444111",
+    "1146644554466411",
+    "1446644554466441",
+    "1444441551444441",
+    "1144411551144411",
+    "1111111111111111",
+    "1111111111111111",
+    "1111111111111111"
+  ]
+}

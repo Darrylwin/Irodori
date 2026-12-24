@@ -1,0 +1,36 @@
+{
+  "slug": "bonhomme-de-neige",
+  "version": 1,
+  "title": "Bonhomme de neige",
+  "description": "Un bonhomme de neige avec son chapeau et son écharpe.",
+  "difficulty": 1,
+  "tags": ["hiver", "fête"],
+  "author": "Projet Irodori",
+  "license": "ORIGINAL",
+  "palette": [
+    { "number": 1, "hex": "#A8DADC", "label": "Ciel" },
+    { "number": 2, "hex": "#FFFFFF", "label": "Neige" },
+    { "number": 3, "hex": "#1B1B1E", "label": "Charbon" },
+    { "number": 4, "hex": "#F77F00", "label": "Carotte" },
+    { "number": 5, "hex": "#E63946", "label": "Écharpe" },
+    { "number": 6, "hex": "#DCE6F0", "label": "Ombre" }
+  ],
+  "rows": [
+    "1111113333111111",
+    "1211113333111211",
+    "1111113333111111",
+    "1111333333331111",
+    "1111122222211111",
+    "1111123223211111",
+    "1111122244411111",
+    "1211122222211121",
+    "1111155555511111",
+    "1111222225521111",
+    "1112222322552111",
+    "1122222222222211",
+    "1122222322222211",
+    "1112222222222111",
+    "6666222222226666",
+    "6666666666666666"
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "slug": "arc-en-ciel",
+  "version": 1,
+  "title": "Arc-en-ciel",
+  "description": "Un arc-en-ciel qui relie deux nuages.",
+  "difficulty": 1,
+  "tags": ["paysage", "ciel"],
+  "author": "Projet Irodori",
+  "license": "ORIGINAL",
+  "palette": [
+    { "number": 1, "hex": "#CDE7F0", "label": "Ciel" },
+    { "number": 2, "hex": "#E63946", "label": "Rouge" },
+    { "number": 3, "hex": "#F77F00", "label": "Orange" },
+    { "number": 4, "hex": "#FFD166", "label": "Jaune" },
+    { "number": 5, "hex": "#6A994E", "label": "Vert" },
+    { "number": 6, "hex": "#3A86FF", "label": "Bleu" },
+    { "number": 7, "hex": "#5E3B8C", "label": "Violet" },
+    { "number": 8, "hex": "#FFFFFF", "label": "Nuage" }
+  ],
+  "rows": [
+    "1111111111111111",
+    "1111111111111111",
+    "1111122222211111",
+    "1112223333222111",
+    "1122334444332211",
+    "1223445555443221",
+    "1234456666544321",
+    "2334567777654332",
+    "2345671111765432",
+    "2345671111765432",
+    "2345671111765432",
+    "2345671111765432",
+    "2888881111888882",
+    "8888888118888888",
+    "1888881111888881",
+    "1111111111111111"
+  ]
+}

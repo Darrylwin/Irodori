@@ -1,0 +1,36 @@
+{
+  "slug": "grenouille",
+  "version": 1,
+  "title": "Grenouille",
+  "description": "Une grenouille souriante sur son nénuphar.",
+  "difficulty": 1,
+  "tags": ["animal", "nature"],
+  "author": "Projet Irodori",
+  "license": "ORIGINAL",
+  "palette": [
+    { "number": 1, "hex": "#90E0EF", "label": "Eau" },
+    { "number": 2, "hex": "#6A994E", "label": "Vert" },
+    { "number": 3, "hex": "#FFFFFF", "label": "Blanc" },
+    { "number": 4, "hex": "#1B1B1E", "label": "Noir" },
+    { "number": 5, "hex": "#FFB3BA", "label": "Joues" },
+    { "number": 6, "hex": "#386641", "label": "Nénuphar" }
+  ],
+  "rows": [
+    "1111111111111111",
+    "1111111111111111",
+    "1122211111122211",
+    "1233321111233321",
+    "1234422222244321",
+    "1234422222244321",
+    "1223322222233221",
+    "2222222222222222",
+    "2552222222222552",
+    "2224222222224222",
+    "2222444444442222",
+    "1222222222222221",
+    "1122222222222211",
+    "6662226666222666",
+    "1666666666666661",
+    "1111111111111111"
+  ]
+}

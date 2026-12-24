@@ -1,0 +1,36 @@
+{
+  "slug": "pingouin",
+  "version": 1,
+  "title": "Pingouin",
+  "description": "Un petit pingouin debout sur la banquise.",
+  "difficulty": 1,
+  "tags": ["animal", "hiver"],
+  "author": "Projet Irodori",
+  "license": "ORIGINAL",
+  "palette": [
+    { "number": 1, "hex": "#A8DADC", "label": "Ciel" },
+    { "number": 2, "hex": "#1D3557", "label": "Plumage" },
+    { "number": 3, "hex": "#FFFFFF", "label": "Ventre" },
+    { "number": 4, "hex": "#F77F00", "label": "Bec et pattes" },
+    { "number": 5, "hex": "#F1FAEE", "label": "Glace" },
+    { "number": 6, "hex": "#FFB3BA", "label": "Joues" }
+  ],
+  "rows": [
+    "1111111111111111",
+    "1111122222211111",
+    "1111222222221111",
+    "1112223333222111",
+    "1112232332322111",
+    "1112263333622111",
+    "1112223443222111",
+    "1122233333322211",
+    "1222333333332221",
+    "2212333333332122",
+    "2112333333332112",
+    "1112233333322111",
+    "1111223333221111",
+    "1111444114441111",
+    "5555555555555555",
+    "5555555555555555"
+  ]
+}

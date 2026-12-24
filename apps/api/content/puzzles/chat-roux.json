@@ -1,0 +1,36 @@
+{
+  "slug": "chat-roux",
+  "version": 1,
+  "title": "Chat roux",
+  "description": "La frimousse d’un chat roux aux yeux verts.",
+  "difficulty": 1,
+  "tags": ["animal", "maison"],
+  "author": "Projet Irodori",
+  "license": "ORIGINAL",
+  "palette": [
+    { "number": 1, "hex": "#CDB4DB", "label": "Fond" },
+    { "number": 2, "hex": "#F77F00", "label": "Roux" },
+    { "number": 3, "hex": "#FFB3BA", "label": "Rose" },
+    { "number": 4, "hex": "#3A7D44", "label": "Yeux" },
+    { "number": 5, "hex": "#1B1B1E", "label": "Pupille" },
+    { "number": 6, "hex": "#FFF1C1", "label": "Museau" }
+  ],
+  "rows": [
+    "1111111111111111",
+    "1211111111111121",
+    "1221111111111221",
+    "1232111111112321",
+    "1233222222223321",
+    "1222222222222221",
+    "1222222222222221",
+    "1224422222244221",
+    "1224522222254221",
+    "1222226666222221",
+    "1222666336662221",
+    "1226666666666221",
+    "1122666556662211",
+    "1112266666622111",
+    "1111122222211111",
+    "1111111111111111"
+  ]
+}

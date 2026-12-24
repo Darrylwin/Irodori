@@ -1,0 +1,35 @@
+{
+  "slug": "pasteque",
+  "version": 1,
+  "title": "Pastèque",
+  "description": "Une tranche de pastèque juteuse avec ses pépins.",
+  "difficulty": 1,
+  "tags": ["fruit", "été"],
+  "author": "Projet Irodori",
+  "license": "ORIGINAL",
+  "palette": [
+    { "number": 1, "hex": "#FFF1C1", "label": "Fond" },
+    { "number": 2, "hex": "#E63946", "label": "Chair" },
+    { "number": 3, "hex": "#1B1B1E", "label": "Pépin" },
+    { "number": 4, "hex": "#F1FAEE", "label": "Écorce claire" },
+    { "number": 5, "hex": "#2D6A4F", "label": "Écorce" }
+  ],
+  "rows": [
+    "1111111111111111",
+    "1111111111111111",
+    "1111111111111111",
+    "1111111111111111",
+    "5222222222222225",
+    "5422232222322245",
+    "5422222222222245",
+    "1542322222232451",
+    "1542222332222451",
+    "1154222222224511",
+    "1115442222445111",
+    "1111554444551111",
+    "1111115555111111",
+    "1111111111111111",
+    "1111111111111111",
+    "1111111111111111"
+  ]
+}

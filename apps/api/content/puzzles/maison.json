@@ -1,0 +1,37 @@
+{
+  "slug": "maison",
+  "version": 1,
+  "title": "Petite maison",
+  "description": "Une maison au toit rouge sous un grand soleil.",
+  "difficulty": 1,
+  "tags": ["paysage", "maison"],
+  "author": "Projet Irodori",
+  "license": "ORIGINAL",
+  "palette": [
+    { "number": 1, "hex": "#BDE0FE", "label": "Ciel" },
+    { "number": 2, "hex": "#D62828", "label": "Toit" },
+    { "number": 3, "hex": "#F4E1C1", "label": "Mur" },
+    { "number": 4, "hex": "#6B3E26", "label": "Porte" },
+    { "number": 5, "hex": "#4CC9F0", "label": "Vitre" },
+    { "number": 6, "hex": "#6A994E", "label": "Herbe" },
+    { "number": 7, "hex": "#FFD166", "label": "Soleil" }
+  ],
+  "rows": [
+    "1111111111111111",
+    "1771111111111111",
+    "7777111111111111",
+    "1771111221111111",
+    "1111112222111111",
+    "1111122222211111",
+    "1111222222221111",
+    "1112222222222111",
+    "1122222222222211",
+    "1113333333333111",
+    "1113553333553111",
+    "1113553443553111",
+    "1113333443333111",
+    "1113333443333111",
+    "6666666666666666",
+    "6666666666666666"
+  ]
+}

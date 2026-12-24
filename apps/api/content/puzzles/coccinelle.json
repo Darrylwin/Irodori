@@ -1,0 +1,35 @@
+{
+  "slug": "coccinelle",
+  "version": 1,
+  "title": "Coccinelle",
+  "description": "Une coccinelle à pois sur une grande feuille.",
+  "difficulty": 1,
+  "tags": ["animal", "nature"],
+  "author": "Projet Irodori",
+  "license": "ORIGINAL",
+  "palette": [
+    { "number": 1, "hex": "#6A994E", "label": "Feuille" },
+    { "number": 2, "hex": "#D62828", "label": "Rouge" },
+    { "number": 3, "hex": "#1B1B1E", "label": "Noir" },
+    { "number": 4, "hex": "#FFFFFF", "label": "Blanc" },
+    { "number": 5, "hex": "#386641", "label": "Nervure" }
+  ],
+  "rows": [
+    "1111111111111111",
+    "1111131111311111",
+    "1111113333111111",
+    "1111133333311111",
+    "1111343333431111",
+    "1112233333322111",
+    "1122322222232211",
+    "1222222332222221",
+    "1223322332233221",
+    "1223322332233221",
+    "1222222332222221",
+    "1223222332223221",
+    "1122332332332211",
+    "1112222332222111",
+    "5555555555555555",
+    "1111111551111111"
+  ]
+}
