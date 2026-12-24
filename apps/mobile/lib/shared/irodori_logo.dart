@@ -1,4 +1,5 @@
 import 'package:irodori/l10n/app_localizations.dart';
+import 'package:irodori/shared/design/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 // Keep in sync with tools/brand/generate-logo.mjs.
@@ -20,24 +21,21 @@ class IrodoriLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return Semantics(
       image: true,
       label: AppLocalizations.of(context).appName,
       child: CustomPaint(
         size: Size.square(size),
-        painter: _LogoPainter(
-          empty: dark ? const Color(0xFF3A342C) : const Color(0xFFEFE7DA),
-        ),
+        painter: _LogoPainter(context.colors),
       ),
     );
   }
 }
 
 class _LogoPainter extends CustomPainter {
-  const _LogoPainter({required this.empty});
+  const _LogoPainter(this.colors);
 
-  final Color empty;
+  final IrodoriColors colors;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -48,9 +46,9 @@ class _LogoPainter extends CustomPainter {
     for (var row = 0; row < _glyph.length; row++) {
       for (var column = 0; column < _glyph[row].length; column++) {
         paint.color = switch (_glyph[row][column]) {
-          'o' => const Color(0xFFE9A23B),
-          'r' => const Color(0xFFC8401F),
-          _ => empty,
+          'o' => colors.ochre,
+          'r' => colors.accent,
+          _ => colors.emptyCell,
         };
         canvas.drawRRect(
           RRect.fromRectAndRadius(
@@ -64,5 +62,5 @@ class _LogoPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_LogoPainter oldDelegate) => oldDelegate.empty != empty;
+  bool shouldRepaint(_LogoPainter oldDelegate) => oldDelegate.colors != colors;
 }

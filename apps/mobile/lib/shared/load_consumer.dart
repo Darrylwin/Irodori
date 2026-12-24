@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:irodori/l10n/app_localizations.dart';
+import 'package:irodori/shared/design/state_message.dart';
 import 'package:irodori/shared/failure_message.dart';
 import 'package:irodori/shared/load_cubit.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,15 +43,11 @@ class LoadConsumer<C extends StateStreamable<LoadState<T>>, T>
         if (failure == null) {
           return const Center(child: CircularProgressIndicator());
         }
-        return Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Text(failureMessage(l10n, failure), textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              FilledButton(onPressed: onRetry, child: Text(l10n.retry)),
-            ],
-          ),
+        return StateMessage(
+          icon: Icons.cloud_off_outlined,
+          message: failureMessage(l10n, failure),
+          actionLabel: l10n.retry,
+          onAction: onRetry,
         );
       },
     );

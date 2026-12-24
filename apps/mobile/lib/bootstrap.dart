@@ -1,5 +1,6 @@
 import 'dart:developer' as developer;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -34,10 +35,18 @@ Future<void> bootstrap(Widget Function() builder) async {
   };
 
   Bloc.observer = const AppBlocObserver();
+  LicenseRegistry.addLicense(_fontLicenses);
 
   await SystemChrome.setPreferredOrientations(const <DeviceOrientation>[
     DeviceOrientation.portraitUp,
   ]);
 
   runApp(builder());
+}
+
+Stream<LicenseEntry> _fontLicenses() async* {
+  for (final family in const <String>['SpaceGrotesk', 'Inter']) {
+    final text = await rootBundle.loadString('assets/fonts/$family-OFL.txt');
+    yield LicenseEntryWithLineBreaks(<String>[family], text);
+  }
 }
