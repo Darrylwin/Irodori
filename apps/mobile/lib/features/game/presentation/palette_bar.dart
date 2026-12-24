@@ -1,5 +1,7 @@
 import 'package:irodori/features/catalog/domain/puzzle.dart';
 import 'package:irodori/l10n/app_localizations.dart';
+import 'package:irodori/shared/design/game_colors.dart';
+import 'package:irodori/shared/design/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PaletteBar extends StatelessWidget {
@@ -18,10 +20,10 @@ class PaletteBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return SizedBox(
-      height: 64,
+      height: Sizes.swatch + 2 * Spacing.s,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.s),
         children: <Widget>[
           for (final color in palette)
             _swatch(
@@ -35,7 +37,7 @@ class PaletteBar extends StatelessWidget {
             context,
             value: 0,
             label: l10n.eraser,
-            fill: Colors.white,
+            fill: context.colors.surface,
             child: const Icon(Icons.backspace_outlined),
           ),
         ],
@@ -51,9 +53,10 @@ class PaletteBar extends StatelessWidget {
     required Widget child,
   }) {
     final chosen = value == selected;
-    final text = fill.computeLuminance() < 0.3 ? Colors.white : Colors.black;
+    final colors = context.colors;
+    final foreground = readableOn(fill);
     return Padding(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(Spacing.s),
       child: Semantics(
         button: true,
         selected: chosen,
@@ -63,23 +66,24 @@ class PaletteBar extends StatelessWidget {
         child: InkResponse(
           onTap: () => onSelected(value),
           child: Container(
-            width: 48,
-            height: 48,
+            width: Sizes.swatch,
+            height: Sizes.swatch,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: fill,
               shape: BoxShape.circle,
               border: Border.all(
                 width: chosen ? 4 : 1,
-                color: chosen
-                    ? Theme.of(context).colorScheme.onSurface
-                    : Colors.black26,
+                color: chosen ? colors.ink : colors.fieldBorder,
               ),
             ),
             child: IconTheme(
-              data: IconThemeData(color: text),
-              child: DefaultTextStyle(
-                style: TextStyle(color: text, fontWeight: FontWeight.bold),
+              data: IconThemeData(color: foreground),
+              child: DefaultTextStyle.merge(
+                style: TextStyle(
+                  color: foreground,
+                  fontWeight: FontWeight.bold,
+                ),
                 child: child,
               ),
             ),

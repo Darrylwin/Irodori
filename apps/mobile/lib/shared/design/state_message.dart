@@ -8,7 +8,6 @@ class StateMessage extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
-    this.scrollable = true,
     super.key,
   });
 
@@ -17,34 +16,30 @@ class StateMessage extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
 
-  /// False when a parent already scrolls.
-  final bool scrollable;
-
   @override
   Widget build(BuildContext context) {
     final label = actionLabel;
-    final content = Padding(
-      padding: const EdgeInsets.all(Spacing.l),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          ExcludeSemantics(
-            child: Icon(icon, size: 48, color: context.colors.muted),
-          ),
-          const SizedBox(height: Spacing.m),
-          Semantics(
-            liveRegion: true,
-            child: Text(message, textAlign: TextAlign.center),
-          ),
-          if (label != null) ...<Widget>[
-            const SizedBox(height: Spacing.l),
-            FilledButton(onPressed: onAction, child: Text(label)),
-          ],
-        ],
-      ),
-    );
     return Center(
-      child: scrollable ? SingleChildScrollView(child: content) : content,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(Spacing.l),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            ExcludeSemantics(
+              child: Icon(icon, size: 48, color: context.colors.muted),
+            ),
+            const SizedBox(height: Spacing.m),
+            Semantics(
+              liveRegion: true,
+              child: Text(message, textAlign: TextAlign.center),
+            ),
+            if (label != null) ...<Widget>[
+              const SizedBox(height: Spacing.l),
+              FilledButton(onPressed: onAction, child: Text(label)),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

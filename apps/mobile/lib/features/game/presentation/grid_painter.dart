@@ -3,11 +3,10 @@ import 'dart:math';
 import 'package:irodori/features/catalog/domain/puzzle.dart';
 import 'package:irodori/features/game/presentation/grid_controller.dart';
 import 'package:irodori/features/game/presentation/grid_viewport.dart';
+import 'package:irodori/shared/design/game_colors.dart';
+import 'package:irodori/shared/design/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
-const Color _empty = Color(0xFFEFE7DA);
-const Color _line = Color(0xFFE3D9C7);
-const Color _ink = Color(0xFF1F1B16);
 const double _minNumberCell = 12;
 
 /// Draws the visible cells only.
@@ -17,12 +16,14 @@ class GridPainter extends CustomPainter {
     required this.viewport,
     required this.controller,
     required this.cursorColors,
+    required this.colors,
   }) : super(repaint: controller);
 
   final Puzzle puzzle;
   final GridViewport viewport;
   final GridController controller;
   final Map<String, Color> cursorColors;
+  final IrodoriColors colors;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -32,15 +33,15 @@ class GridPainter extends CustomPainter {
     }
     final side = viewport.cell;
     final origin = viewport.origin;
-    final colors = <int, Color>{
+    final palette = <int, Color>{
       for (final color in puzzle.palette)
         color.number: Color(0xFF000000 | color.rgb),
     };
-    final numbers = <(int, bool), TextPainter>{};
+    final numbers = <(int, Color), TextPainter>{};
     final fill = Paint();
     final border = Paint()
       ..style = PaintingStyle.stroke
-      ..color = _line;
+      ..color = colors.border;
 
     final firstX = max(0, (-origin.dx / side).floor());
     final firstY = max(0, (-origin.dy / side).floor());
@@ -55,23 +56,20 @@ class GridPainter extends CustomPainter {
           continue;
         }
         final rect = _rect(x, y);
-        final color = colors[cells[index]] ?? _empty;
+        final color = palette[cells[index]] ?? colors.emptyCell;
         canvas
           ..drawRect(rect, fill..color = color)
           ..drawRect(rect, border);
         if (side < _minNumberCell || cells[index] == target) {
           continue;
         }
-        final dark = color.computeLuminance() < 0.3;
+        final ink = readableOn(color);
         final number = numbers.putIfAbsent(
-          (target, dark),
+          (target, ink),
           () => TextPainter(
             text: TextSpan(
               text: '$target',
-              style: TextStyle(
-                color: dark ? Colors.white : _ink,
-                fontSize: side * 0.45,
-              ),
+              style: TextStyle(color: ink, fontSize: side * 0.45),
             ),
             textDirection: TextDirection.ltr,
           )..layout(),
@@ -93,7 +91,7 @@ class GridPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3
-          ..color = cursorColors[cursor.key] ?? _ink,
+          ..color = cursorColors[cursor.key] ?? colors.ink,
       );
     }
   }
@@ -112,5 +110,6 @@ class GridPainter extends CustomPainter {
   bool shouldRepaint(GridPainter oldDelegate) =>
       oldDelegate.viewport != viewport ||
       oldDelegate.puzzle != puzzle ||
+      oldDelegate.colors != colors ||
       oldDelegate.cursorColors != cursorColors;
 }
