@@ -1,10 +1,16 @@
+import 'dart:math';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:irodori/core/routing/route_paths.dart';
 import 'package:irodori/features/session/presentation/session_bloc.dart';
 import 'package:irodori/l10n/app_localizations.dart';
+import 'package:irodori/shared/design/tokens.dart';
 import 'package:irodori/shared/failure_message.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Keeps forms readable on tablets and in wide windows.
+const double _maxFormWidth = 420;
 
 String? validateEmail(AppLocalizations l10n, String? value) {
   return (value ?? '').contains('@') ? null : l10n.emailInvalid;
@@ -17,12 +23,16 @@ class SessionPage extends StatelessWidget {
     required this.formKey,
     required this.children,
     this.title,
+    this.footer,
     super.key,
   });
 
   final GlobalKey<FormState> formKey;
   final List<Widget> children;
   final String? title;
+
+  /// Stays at the bottom while the page is tall enough.
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -50,14 +60,30 @@ class SessionPage extends StatelessWidget {
       child: Scaffold(
         appBar: heading == null ? null : AppBar(title: Text(heading)),
         body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Form(
-                key: formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: children,
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              padding: const EdgeInsets.all(Spacing.l),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: _maxFormWidth,
+                    minHeight: max(0.0, constraints.maxHeight - 2 * Spacing.l),
+                  ),
+                  child: Form(
+                    key: formKey,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        const SizedBox.shrink(),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: children,
+                        ),
+                        footer ?? const SizedBox.shrink(),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -78,14 +104,16 @@ class SubmitButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final busy = context.select((SessionBloc bloc) => bloc.state.busy);
     return FilledButton(
-      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
       onPressed: busy ? null : onPressed,
       child: busy
-          ? const SizedBox.square(
+          ? SizedBox.square(
               dimension: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                semanticsLabel: label,
+              ),
             )
-          : Text(label),
+          : Text(label, textAlign: TextAlign.center),
     );
   }
 }
