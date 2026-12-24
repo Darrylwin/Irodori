@@ -5,8 +5,11 @@ import 'package:go_router/go_router.dart';
 import 'package:irodori/core/routing/route_paths.dart';
 import 'package:irodori/features/catalog/domain/catalog_repository.dart';
 import 'package:irodori/features/catalog/domain/puzzle.dart';
+import 'package:irodori/features/catalog/presentation/puzzle_card.dart';
 import 'package:irodori/features/rooms/domain/rooms_repository.dart';
 import 'package:irodori/l10n/app_localizations.dart';
+import 'package:irodori/shared/design/state_message.dart';
+import 'package:irodori/shared/design/tokens.dart';
 import 'package:irodori/shared/failure_message.dart';
 import 'package:irodori/shared/load_consumer.dart';
 import 'package:irodori/shared/load_cubit.dart';
@@ -45,6 +48,14 @@ class _PuzzlesScreenState extends State<PuzzlesScreen> {
     await _creation.update(() async => (await rooms.create(puzzleId)).room.id);
   }
 
+  Future<void> _openRoom(String roomId) async {
+    await context.push<void>(RoutePaths.room(roomId));
+    // Coming back must not offer to create the same room again.
+    if (mounted && context.canPop()) {
+      context.pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -58,8 +69,8 @@ class _PuzzlesScreenState extends State<PuzzlesScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(failureMessage(l10n, failure))),
           );
-        } else if (roomId != null) {
-          unawaited(context.push<void>(RoutePaths.room(roomId)));
+        } else if (!state.busy && roomId != null) {
+          unawaited(_openRoom(roomId));
         }
       },
       builder: (context, creation) => Scaffold(
@@ -67,28 +78,49 @@ class _PuzzlesScreenState extends State<PuzzlesScreen> {
         body: LoadConsumer<LoadCubit<List<Puzzle>>, List<Puzzle>>(
           bloc: _puzzles,
           onRetry: () => unawaited(_puzzles.load()),
-          builder: (context, puzzles, {required busy}) => _grid(puzzles),
+          builder: (context, puzzles, {required busy}) => _catalogue(puzzles),
         ),
         bottomNavigationBar: selected == null
             ? null
-            : SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: FilledButton(
-                    onPressed: creation.busy
-                        ? null
-                        : () => unawaited(_create(selected.id)),
-                    child: Text(l10n.createRoom),
-                  ),
-                ),
-              ),
+            : _creationBar(selected, busy: creation.busy),
       ),
     );
   }
 
-  Widget _grid(List<Puzzle> puzzles) {
+  Widget _creationBar(Puzzle puzzle, {required bool busy}) {
     final l10n = AppLocalizations.of(context);
-    // ASSUMPTION: difficulty 1 is easy, 2 is medium, 3 and more is hard.
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(Spacing.m),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              l10n.puzzleSummary(puzzle.title, puzzle.paintableCells),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: Spacing.s),
+            FilledButton(
+              onPressed: busy ? null : () => unawaited(_create(puzzle.id)),
+              child: busy
+                  ? SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        semanticsLabel: l10n.createRoom,
+                      ),
+                    )
+                  : Text(l10n.createRoom),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _catalogue(List<Puzzle> puzzles) {
+    final l10n = AppLocalizations.of(context);
     final filters = <int?, String>{
       null: l10n.filterAll,
       1: l10n.difficultyEasy,
@@ -105,109 +137,56 @@ class _PuzzlesScreenState extends State<PuzzlesScreen> {
                   : puzzle.difficulty == filter),
         )
         .toList();
-    return Column(
-      children: <Widget>[
-        Wrap(
-          spacing: 8,
-          children: <Widget>[
-            for (final entry in filters.entries)
-              ChoiceChip(
-                label: Text(entry.value),
-                selected: _difficulty == entry.key,
-                onSelected: (_) => setState(() {
-                  _difficulty = entry.key;
-                  _selected = null;
-                }),
-              ),
-          ],
-        ),
-        Expanded(
-          child: GridView.count(
-            crossAxisCount: 2,
-            childAspectRatio: 0.75,
-            padding: const EdgeInsets.all(16),
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            children: <Widget>[for (final puzzle in shown) _card(puzzle)],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _card(Puzzle puzzle) {
-    final l10n = AppLocalizations.of(context);
-    final selected = _selected?.id == puzzle.id;
-    return Semantics(
-      selected: selected,
-      button: true,
-      child: Card(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: selected
-              ? BorderSide(
-                  width: 3,
-                  color: Theme.of(context).colorScheme.primary,
-                )
-              : BorderSide.none,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => setState(() => _selected = puzzle),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
+    // The preview keeps its height, the texts below grow with the font size.
+    final cardHeight = 128 + MediaQuery.textScalerOf(context).scale(80);
+    return CustomScrollView(
+      slivers: <Widget>[
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: Spacing.m),
+          sliver: SliverToBoxAdapter(
+            child: Wrap(
+              spacing: Spacing.s,
               children: <Widget>[
-                Expanded(
-                  child: Center(
-                    child: AspectRatio(
-                      aspectRatio: puzzle.width / puzzle.height,
-                      child: CustomPaint(painter: _PreviewPainter(puzzle)),
-                    ),
+                for (final entry in filters.entries)
+                  ChoiceChip(
+                    label: Text(entry.value),
+                    selected: _difficulty == entry.key,
+                    onSelected: (_) => setState(() {
+                      _difficulty = entry.key;
+                      _selected = null;
+                    }),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(puzzle.title, maxLines: 1),
-                Text(
-                  l10n.puzzleDetails(
-                    puzzle.width,
-                    puzzle.height,
-                    puzzle.palette.length,
-                  ),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
               ],
             ),
           ),
         ),
-      ),
+        if (shown.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: StateMessage(icon: Icons.grid_view, message: l10n.noPuzzles),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.all(Spacing.m),
+            sliver: SliverGrid.builder(
+              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 220,
+                mainAxisExtent: cardHeight,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+              ),
+              itemCount: shown.length,
+              itemBuilder: (context, index) {
+                final puzzle = shown[index];
+                return PuzzleCard(
+                  puzzle: puzzle,
+                  selected: _selected?.id == puzzle.id,
+                  onTap: () => setState(() => _selected = puzzle),
+                );
+              },
+            ),
+          ),
+      ],
     );
   }
-}
-
-class _PreviewPainter extends CustomPainter {
-  const _PreviewPainter(this.puzzle);
-
-  final Puzzle puzzle;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final colors = <int, Paint>{
-      for (final color in puzzle.palette)
-        color.number: Paint()..color = Color(0xFF000000 | color.rgb),
-    };
-    final cell = size.width / puzzle.width;
-    for (var i = 0; i < puzzle.target.length; i++) {
-      final paint = colors[puzzle.target[i]];
-      if (paint != null) {
-        final x = (i % puzzle.width) * cell;
-        final y = (i ~/ puzzle.width) * cell;
-        canvas.drawRect(Rect.fromLTWH(x, y, cell, cell), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_PreviewPainter oldDelegate) =>
-      oldDelegate.puzzle != puzzle;
 }

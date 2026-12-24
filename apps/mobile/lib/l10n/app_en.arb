@@ -49,6 +49,8 @@
   "difficultyMedium": "Medium",
   "difficultyHard": "Hard",
   "puzzleDetails": "{width} × {height} · {colors} colors",
+  "puzzleSummary": "{title}: {count, plural, =1{1 cell to color} other{{count} cells to color}}",
+  "noPuzzles": "No puzzle matches this filter.",
   "playerCount": "{count, plural, =1{1 player} other{{count} players}}",
   "room": "Room",
   "refresh": "Refresh",
