@@ -7,6 +7,7 @@ import 'package:irodori/core/routing/route_paths.dart';
 import 'package:irodori/features/session/presentation/session_bloc.dart';
 import 'package:irodori/features/session/presentation/session_form.dart';
 import 'package:irodori/l10n/app_localizations.dart';
+import 'package:irodori/shared/design/tokens.dart';
 import 'package:irodori/shared/display_name.dart';
 import 'package:irodori/shared/irodori_logo.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,6 +39,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final muted = context.colors.muted;
+    final busy = context.select((SessionBloc bloc) => bloc.state.busy);
     // An expired session is reported before this screen exists.
     final expired = context.select(
       (SessionBloc bloc) =>
@@ -45,44 +48,55 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     );
     return SessionPage(
       formKey: _form,
+      footer: Padding(
+        padding: const EdgeInsets.only(top: Spacing.l),
+        child: Text(
+          l10n.welcomeFooter,
+          textAlign: TextAlign.center,
+          style: textTheme.bodySmall,
+        ),
+      ),
       children: <Widget>[
         const Center(child: IrodoriLogo()),
-        const SizedBox(height: 16),
-        // The logo already announces the name.
+        const SizedBox(height: Spacing.m),
+        // The logo already announces the name. It shrinks rather than break.
         ExcludeSemantics(
-          child: Text(
-            l10n.appName,
-            textAlign: TextAlign.center,
-            style: textTheme.displayMedium,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(l10n.appName, style: textTheme.displayMedium),
           ),
         ),
-        const SizedBox(height: 8),
-        Text(l10n.welcomeTagline, textAlign: TextAlign.center),
-        const SizedBox(height: 32),
+        const SizedBox(height: Spacing.s),
+        Text(
+          l10n.welcomeTagline,
+          textAlign: TextAlign.center,
+          style: textTheme.bodyLarge?.copyWith(color: muted),
+        ),
+        const SizedBox(height: Spacing.xl),
         if (expired) ...<Widget>[
           Text(l10n.errorSessionExpired, textAlign: TextAlign.center),
-          const SizedBox(height: 16),
+          const SizedBox(height: Spacing.m),
         ],
         TextFormField(
           controller: _name,
           maxLength: 24,
-          decoration: InputDecoration(labelText: l10n.displayNameLabel),
+          textInputAction: TextInputAction.go,
+          autofillHints: const <String>[AutofillHints.nickname],
+          decoration: InputDecoration(
+            labelText: l10n.displayNameLabel,
+            errorMaxLines: 3,
+          ),
           validator: (value) => validateDisplayName(l10n, value),
           onFieldSubmitted: (_) => _submit(),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: Spacing.s),
         SubmitButton(label: l10n.playAsGuest, onPressed: _submit),
+        const SizedBox(height: Spacing.s),
         TextButton(
-          onPressed: () {
-            unawaited(context.push<void>(RoutePaths.login));
-          },
+          onPressed: busy
+              ? null
+              : () => unawaited(context.push<void>(RoutePaths.login)),
           child: Text(l10n.haveAccount),
-        ),
-        const SizedBox(height: 24),
-        Text(
-          l10n.welcomeFooter,
-          textAlign: TextAlign.center,
-          style: textTheme.bodySmall,
         ),
       ],
     );
