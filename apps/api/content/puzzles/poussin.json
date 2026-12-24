@@ -1,0 +1,36 @@
+{
+  "slug": "poussin",
+  "version": 1,
+  "title": "Poussin",
+  "description": "Un poussin jaune qui vient de sortir de sa coquille.",
+  "difficulty": 1,
+  "tags": ["animal", "printemps"],
+  "author": "Projet Irodori",
+  "license": "ORIGINAL",
+  "palette": [
+    { "number": 1, "hex": "#BDE0FE", "label": "Ciel" },
+    { "number": 2, "hex": "#FFD166", "label": "Jaune" },
+    { "number": 3, "hex": "#1B1B1E", "label": "Noir" },
+    { "number": 4, "hex": "#F77F00", "label": "Orange" },
+    { "number": 5, "hex": "#F1FAEE", "label": "Coquille" },
+    { "number": 6, "hex": "#6A994E", "label": "Herbe" }
+  ],
+  "rows": [
+    "1111111111111111",
+    "1111111221111111",
+    "1111122222211111",
+    "1111222222221111",
+    "1112222222222111",
+    "1112232222322111",
+    "1112222442222111",
+    "1122224444222211",
+    "1222222222222221",
+    "1222222222222221",
+    "1522252222522251",
+    "1555555555555551",
+    "1155555555555511",
+    "1115555555555111",
+    "6666666666666666",
+    "6666666666666666"
+  ]
+}
