@@ -10,9 +10,12 @@ import 'package:irodori/features/game/domain/game_room.dart';
 import 'package:irodori/features/game/presentation/game_bloc.dart';
 import 'package:irodori/features/game/presentation/grid_canvas.dart';
 import 'package:irodori/features/game/presentation/palette_bar.dart';
-import 'package:irodori/features/game/presentation/player_colors.dart';
+import 'package:irodori/features/rooms/domain/room.dart';
 import 'package:irodori/features/rooms/domain/rooms_repository.dart';
 import 'package:irodori/l10n/app_localizations.dart';
+import 'package:irodori/shared/design/game_colors.dart';
+import 'package:irodori/shared/design/state_message.dart';
+import 'package:irodori/shared/design/tokens.dart';
 import 'package:irodori/shared/failure_message.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -95,26 +98,36 @@ class _GameScreenState extends State<GameScreen> {
   Widget _body(GameViewState state) {
     final l10n = AppLocalizations.of(context);
     final ending = switch (state.link) {
-      LinkStatus.closed => l10n.errorRoomClosed,
-      LinkStatus.replaced => l10n.linkReplaced,
-      LinkStatus.throttled => l10n.errorRateLimited,
-      LinkStatus.outdated => l10n.errorUnsupportedVersion,
-      LinkStatus.failed => l10n.errorGeneric,
-      LinkStatus.removed => l10n.errorNotAMember,
-      LinkStatus.signedOut => l10n.errorSessionExpired,
+      LinkStatus.closed => (Icons.flag_outlined, l10n.errorRoomClosed),
+      LinkStatus.replaced => (Icons.devices, l10n.linkReplaced),
+      LinkStatus.throttled => (Icons.speed, l10n.errorRateLimited),
+      LinkStatus.outdated => (
+        Icons.system_update,
+        l10n.errorUnsupportedVersion,
+      ),
+      LinkStatus.failed => (Icons.error_outline, l10n.errorGeneric),
+      LinkStatus.removed => (Icons.block, l10n.errorNotAMember),
+      LinkStatus.signedOut => (Icons.lock_outline, l10n.errorSessionExpired),
       LinkStatus.connecting ||
       LinkStatus.synced ||
       LinkStatus.reconnecting => null,
     };
-    final failure = state.loadFailure;
     if (ending != null) {
-      return _message(ending, l10n.backHome, _exit);
+      final (icon, message) = ending;
+      return StateMessage(
+        icon: icon,
+        message: message,
+        actionLabel: l10n.backHome,
+        onAction: _exit,
+      );
     }
+    final failure = state.loadFailure;
     if (failure != null) {
-      return _message(
-        failureMessage(l10n, failure),
-        l10n.retry,
-        () => _game.add(const GameStarted()),
+      return StateMessage(
+        icon: Icons.cloud_off_outlined,
+        message: failureMessage(l10n, failure),
+        actionLabel: l10n.retry,
+        onAction: () => _game.add(const GameStarted()),
       );
     }
     final puzzle = state.puzzle;
@@ -124,66 +137,54 @@ class _GameScreenState extends State<GameScreen> {
     return _board(puzzle, state);
   }
 
-  Widget _message(String text, String action, VoidCallback onPressed) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(text, textAlign: TextAlign.center),
-          const SizedBox(height: 16),
-          FilledButton(onPressed: onPressed, child: Text(action)),
-        ],
-      ),
-    );
-  }
-
   Widget _board(Puzzle puzzle, GameViewState state) {
     final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
     final progress = puzzle.paintableCells == 0
         ? 0.0
         : state.correct / puzzle.paintableCells;
-    final synced = state.link == LinkStatus.synced;
+    final percent = (progress * 100).floor();
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: Spacing.m),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Text(l10n.progress((progress * 100).floor())),
-              LinearProgressIndicator(value: progress),
-              Wrap(
-                spacing: 8,
-                children: <Widget>[
-                  for (final member in state.members)
-                    Opacity(
-                      opacity: state.present.contains(member.id) || member.isBot
-                          ? 1
-                          : 0.4,
-                      child: Chip(
-                        avatar: member.isBot
-                            ? const Icon(Icons.smart_toy_outlined)
-                            : CircleAvatar(
-                                backgroundColor: playerColor(member.colorSlot),
-                              ),
-                        label: Text(member.displayName),
-                      ),
-                    ),
-                ],
-              ),
+              Text('${l10n.room} ${state.roomCode}', style: text.bodySmall),
+              Text(l10n.progress(percent), style: text.titleMedium),
+              ExcludeSemantics(child: LinearProgressIndicator(value: progress)),
+            ],
+          ),
+        ),
+        // One line: a new player must not change the height of the grid.
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: Spacing.m),
+          child: Row(
+            spacing: Spacing.s,
+            children: <Widget>[
+              for (final member in state.members)
+                _player(member, here: state.present.contains(member.id)),
             ],
           ),
         ),
         Expanded(
-          child: GridCanvas(
-            puzzle: puzzle,
-            controller: _game.grid,
-            cursorColors: <String, Color>{
-              for (final member in state.members)
-                member.id: playerColor(member.colorSlot),
-            },
-            onStrokeStart: _game.beginStroke,
-            onCell: _game.paintCell,
-            onStrokeEnd: _game.endStroke,
+          child: Semantics(
+            image: true,
+            label: l10n.progress(percent),
+            child: GridCanvas(
+              puzzle: puzzle,
+              controller: _game.grid,
+              cursorColors: <String, Color>{
+                for (final member in state.members)
+                  member.id: playerColor(member.colorSlot),
+              },
+              onStrokeStart: _game.beginStroke,
+              onCell: _game.paintCell,
+              onStrokeEnd: _game.endStroke,
+            ),
           ),
         ),
         PaletteBar(
@@ -191,27 +192,61 @@ class _GameScreenState extends State<GameScreen> {
           selected: state.selectedColor,
           onSelected: (color) => _game.add(ColorSelected(color)),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: <Widget>[
-              TextButton.icon(
-                onPressed: synced ? () => _game.add(const UndoPressed()) : null,
-                icon: const Icon(Icons.undo),
-                label: Text(l10n.undo),
-              ),
-              const Spacer(),
-              Icon(synced ? Icons.cloud_done : Icons.cloud_off, size: 18),
-              const SizedBox(width: 6),
-              Text(switch (state.link) {
-                LinkStatus.synced => l10n.linkConnected,
-                LinkStatus.reconnecting => l10n.linkReconnecting,
-                _ => l10n.linkConnecting,
-              }),
-            ],
-          ),
-        ),
+        _actionBar(state.link),
       ],
+    );
+  }
+
+  Widget _player(Participant member, {required bool here}) {
+    final color = playerColor(member.colorSlot);
+    return Chip(
+      // Presence is told by the shape, not by the color.
+      avatar: member.isBot
+          ? const Icon(Icons.smart_toy_outlined)
+          : here
+          ? CircleAvatar(backgroundColor: color)
+          : Icon(Icons.cloud_off, color: color),
+      label: Text(member.displayName),
+    );
+  }
+
+  Widget _actionBar(LinkStatus link) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    final synced = link == LinkStatus.synced;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Spacing.m, 0, Spacing.m, Spacing.s),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: Spacing.m,
+        children: <Widget>[
+          OutlinedButton.icon(
+            onPressed: synced ? () => _game.add(const UndoPressed()) : null,
+            icon: const Icon(Icons.undo),
+            label: Text(l10n.undo),
+          ),
+          Semantics(
+            liveRegion: true,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: Spacing.xs,
+              children: <Widget>[
+                Icon(
+                  synced ? Icons.cloud_done : Icons.cloud_off,
+                  size: 18,
+                  color: synced ? colors.teal : colors.ochre,
+                ),
+                Text(switch (link) {
+                  LinkStatus.synced => l10n.linkConnected,
+                  LinkStatus.reconnecting => l10n.linkReconnecting,
+                  _ => l10n.linkConnecting,
+                }),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

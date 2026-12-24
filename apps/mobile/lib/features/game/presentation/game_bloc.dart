@@ -48,6 +48,7 @@ final class _CommandRefused extends GameEvent {
 final class GameViewState {
   const GameViewState({
     this.puzzle,
+    this.roomCode,
     this.link = LinkStatus.connecting,
     this.members = const <Participant>[],
     this.present = const <String>{},
@@ -59,6 +60,7 @@ final class GameViewState {
   });
 
   final Puzzle? puzzle;
+  final String? roomCode;
   final LinkStatus link;
   final List<Participant> members;
   final Set<String> present;
@@ -74,6 +76,7 @@ final class GameViewState {
 
   GameViewState copyWith({
     Puzzle? puzzle,
+    String? roomCode,
     LinkStatus? link,
     List<Participant>? members,
     Set<String>? present,
@@ -84,6 +87,7 @@ final class GameViewState {
   }) {
     return GameViewState(
       puzzle: puzzle ?? this.puzzle,
+      roomCode: roomCode ?? this.roomCode,
       link: link ?? this.link,
       members: members ?? this.members,
       present: present ?? this.present,
@@ -98,6 +102,7 @@ final class GameViewState {
   bool operator ==(Object other) =>
       other is GameViewState &&
       other.puzzle == puzzle &&
+      other.roomCode == roomCode &&
       other.link == link &&
       other.members == members &&
       other.present == present &&
@@ -109,6 +114,7 @@ final class GameViewState {
   @override
   int get hashCode => Object.hash(
     puzzle,
+    roomCode,
     link,
     members,
     present,
@@ -210,7 +216,7 @@ class GameBloc extends Bloc<GameEvent, GameViewState> {
         (failure) => add(_CommandRefused(failure)),
       );
       grid.show(session.snapshot.game.display);
-      emit(state.copyWith(puzzle: puzzle));
+      emit(state.copyWith(puzzle: puzzle, roomCode: joined.room.code));
       session.start();
     } on AppFailure catch (failure) {
       emit(

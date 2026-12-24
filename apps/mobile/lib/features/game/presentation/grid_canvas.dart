@@ -3,6 +3,7 @@ import 'package:irodori/features/game/domain/bresenham.dart';
 import 'package:irodori/features/game/presentation/grid_controller.dart';
 import 'package:irodori/features/game/presentation/grid_painter.dart';
 import 'package:irodori/features/game/presentation/grid_viewport.dart';
+import 'package:irodori/shared/design/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Distance before a finger paints, so that a second one can still join.
@@ -42,6 +43,7 @@ class _GridCanvasState extends State<GridCanvas> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
@@ -70,6 +72,7 @@ class _GridCanvasState extends State<GridCanvas> {
                 viewport: viewport,
                 controller: widget.controller,
                 cursorColors: widget.cursorColors,
+                colors: colors,
               ),
             ),
           ),
