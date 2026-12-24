@@ -97,6 +97,9 @@ class _GameScreenState extends State<GameScreen> {
     final ending = switch (state.link) {
       LinkStatus.closed => l10n.errorRoomClosed,
       LinkStatus.replaced => l10n.linkReplaced,
+      LinkStatus.throttled => l10n.errorRateLimited,
+      LinkStatus.outdated => l10n.errorUnsupportedVersion,
+      LinkStatus.failed => l10n.errorGeneric,
       LinkStatus.removed => l10n.errorNotAMember,
       LinkStatus.signedOut => l10n.errorSessionExpired,
       LinkStatus.connecting ||

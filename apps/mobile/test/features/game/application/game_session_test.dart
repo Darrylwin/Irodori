@@ -10,8 +10,11 @@ import 'package:irodori/features/game/domain/game_state.dart';
 
 import '../../../support/fake_realtime_client.dart';
 
-Future<(GameSession, FakeRealtimeClient)> _start(WidgetTester tester) async {
-  final client = FakeRealtimeClient();
+Future<(GameSession, FakeRealtimeClient)> _start(
+  WidgetTester tester, {
+  AppFailure? joinFailure,
+}) async {
+  final client = FakeRealtimeClient()..joinFailure = joinFailure;
   var ids = 0;
   final session = GameSession(
     client: client,
@@ -109,6 +112,47 @@ void main() {
 
     expect(session.snapshot.link, LinkStatus.replaced);
     expect(client.joins, hasLength(1));
+    await _stop(tester, session);
+  });
+
+  testWidgets('tells a rate limit closure from a takeover', (tester) async {
+    final (session, client) = await _start(tester);
+    client.commandFailure = const AppFailure(ErrorCode.rateLimited);
+    _stroke(session);
+    await tester.pump();
+
+    client.push(const SocketDisconnected(byServer: true));
+    await tester.pump();
+
+    expect(session.snapshot.link, LinkStatus.throttled);
+    await _stop(tester, session);
+  });
+
+  testWidgets('gives up after three unusable join answers', (tester) async {
+    final (session, client) = await _start(
+      tester,
+      joinFailure: const AppFailure(ErrorCode.unknown),
+    );
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 10));
+
+    expect(client.joins, hasLength(3));
+    expect(session.snapshot.link, LinkStatus.failed);
+    await _stop(tester, session);
+  });
+
+  testWidgets('does not retry an unsupported version', (tester) async {
+    final (session, client) = await _start(
+      tester,
+      joinFailure: const AppFailure(ErrorCode.unsupportedVersion),
+    );
+
+    await tester.pump(const Duration(seconds: 10));
+
+    expect(client.joins, hasLength(1));
+    expect(session.snapshot.link, LinkStatus.outdated);
     await _stop(tester, session);
   });
 }
