@@ -1,0 +1,23 @@
+name: Puzzle tool
+
+on:
+  workflow_call:
+
+defaults:
+  run:
+    working-directory: tools/ingest-puzzle
+
+jobs:
+  checks:
+    name: Format, lint, types, tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node
+        with:
+          directory: tools/ingest-puzzle
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test

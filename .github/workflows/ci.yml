@@ -10,207 +10,84 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
-defaults:
-  run:
-    working-directory: apps/api
+  # Never cancel on main: the next run would not test the skipped changes.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  static:
-    name: Format, lint, typecheck
+  # The workflow always runs and areas are skipped one by one: a workflow
+  # filtered with `paths` would leave required checks pending forever.
+  changes:
+    name: Detect changes
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+      tools: ${{ steps.filter.outputs.tools }}
+      mobile: ${{ steps.filter.outputs.mobile }}
+      stack: ${{ steps.filter.outputs.stack }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
         with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: apps/api/package-lock.json
-      - run: npm ci
-      - run: npx prisma generate
-      - run: npm run format:check
-      - run: npm run lint
-      - run: npm run typecheck
+          fetch-depth: 0
+      - id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          # On a pull request, HEAD is the merge commit and its first parent is main.
+          if [ "$EVENT" = "pull_request" ]; then base='HEAD^1'; else base="$BEFORE"; fi
+          if git cat-file -e "$base^{commit}" 2>/dev/null; then
+            all=false
+            files=$(git diff --name-only --no-renames "$base" HEAD)
+          else
+            all=true
+            files=''
+          fi
+          flag() {
+            if $all || grep -qE "$2" <<<"$files"; then value=true; else value=false; fi
+            echo "$1=$value" | tee -a "$GITHUB_OUTPUT"
+          }
+          flag api '^(apps/api/|contracts/|\.nvmrc$|\.github/workflows/(ci|api)\.yml$|\.github/actions/setup-node/)'
+          flag tools '^(tools/ingest-puzzle/|\.nvmrc$|\.github/workflows/(ci|tools)\.yml$|\.github/actions/setup-node/)'
+          flag mobile '^(apps/mobile/|contracts/|\.fvmrc$|\.github/workflows/(ci|mobile)\.yml$|\.github/actions/setup-flutter/)'
+          flag stack '^(apps/api/|deploy/|compose\.ya?ml$|\.github/workflows/(ci|stack)\.yml$|\.github/actions/setup-node/)'
 
-  unit:
-    name: Unit tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: apps/api/package-lock.json
-      - run: npm ci
-      - run: npx prisma generate
-      - run: npm test
-
-  integration:
-    name: Integration tests (real PostgreSQL and Redis)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    services:
-      redis:
-        image: redis:7.4
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 10
-    env:
-      REDIS_URL: redis://localhost:6379
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: apps/api/package-lock.json
-      - run: npm ci
-      - run: npx prisma generate
-      # PostgreSQL containers are started by the tests (testcontainers) and the real
-      # migrations are applied on an empty database each time, constraints included.
-      - run: npm run test:integration
-      - run: npm run test:e2e
-
-  modules:
-    name: Module boundaries
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: apps/api/package-lock.json
-      - run: npm ci
-      - run: npm run deps:check
-
-  audit:
-    name: Dependency audit
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: apps/api/package-lock.json
-      - run: npm audit --omit=dev --audit-level=critical
-      - run: npm audit --omit=dev --audit-level=high
-        continue-on-error: true
+  api:
+    name: API
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    uses: ./.github/workflows/api.yml
 
   tools:
-    name: Puzzle tool (format, lint, typecheck, tests)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: tools/ingest-puzzle
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: tools/ingest-puzzle/package-lock.json
-      - run: npm ci
-      - run: npm run format:check
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
+    name: Puzzle tool
+    needs: changes
+    if: needs.changes.outputs.tools == 'true'
+    uses: ./.github/workflows/tools.yml
 
   mobile:
-    name: Mobile (format, analyze, tests, release APK)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: apps/mobile
-    steps:
-      - uses: actions/checkout@v4
-      - id: fvm
-        run: echo "version=$(jq -r .flutter ../../.fvmrc)" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-          cache: gradle
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: ${{ steps.fvm.outputs.version }}
-          cache: true
-      - run: flutter --version
-      - run: flutter pub get
-      - run: dart run build_runner build
-      # lib/l10n is generated code and stays out of the format check.
-      - run: dart format --output=none --set-exit-if-changed lib/main.dart lib/bootstrap.dart lib/app lib/core lib/features lib/shared test
-      - run: flutter analyze --fatal-infos
-      - run: flutter test
-      - run: flutter build apk --release --dart-define=API_BASE_URL=https://api.example.test
+    name: Mobile
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    uses: ./.github/workflows/mobile.yml
+    with:
+      # The release build is slow: only after the merge.
+      release: ${{ github.event_name == 'push' }}
 
-  docker:
-    name: Docker images and compose file
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: .
-    steps:
-      - uses: actions/checkout@v4
-      - run: docker compose config --quiet
-      - run: docker compose build
-      - run: >-
-          JWT_SECRET=ci-secret-of-at-least-32-characters-long APP_DOMAIN=ci.example.test
-          POSTGRES_PASSWORD=ci docker compose --env-file /dev/null -f deploy/compose.prod.yml config --quiet
+  stack:
+    name: Stack
+    needs: changes
+    if: needs.changes.outputs.stack == 'true'
+    uses: ./.github/workflows/stack.yml
 
-  load-smoke:
-    name: Load smoke test (correctness only)
+  # The only check to require in the branch protection of main.
+  ci:
+    name: CI
+    needs: [ changes, api, tools, mobile, stack ]
+    if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      DATABASE_URL: postgresql://irodori:irodori@localhost:5432/irodori
-      LOAD_CLIENTS: "3"
-      LOAD_RATE: "10"
-      LOAD_DURATION_S: "20"
-      # Latency depends on the shared runner: it is measured by hand, not enforced here (ADR 025).
-      LOAD_LATENCY_CHECKS: "false"
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: apps/api/package-lock.json
-      - run: npm ci
-      - run: npx prisma generate
-      - name: Start the stack
-        working-directory: .
-        run: docker compose up -d --build
-      - name: Wait for the API
-        working-directory: .
-        run: |
-          for attempt in $(seq 1 60); do
-            if curl -fsS http://localhost:3000/health/ready; then exit 0; fi
-            sleep 2
-          done
-          docker compose logs
-          exit 1
-      - run: npm run load
-      - name: Logs of the API
-        if: failure()
-        working-directory: .
-        run: docker compose logs api
-      - name: Stop the stack
-        if: always()
-        working-directory: .
-        run: docker compose down -v
+      - name: Fail if an area failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

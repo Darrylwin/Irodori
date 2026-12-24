@@ -1,0 +1,23 @@
+name: Setup Node
+description: Node from .nvmrc and a cached npm install. Needs a checkout.
+
+inputs:
+  directory:
+    description: Package to install
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+        cache-dependency-path: ${{ inputs.directory }}/package-lock.json
+    - run: npm ci
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+    - if: inputs.directory == 'apps/api'
+      run: npx prisma generate
+      shell: bash
+      working-directory: ${{ inputs.directory }}
