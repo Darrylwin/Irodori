@@ -69,6 +69,18 @@
       }
     }
   },
+  "puzzleSummary": "{title} : {count, plural, =1{1 case à colorier} other{{count} cases à colorier}}",
+  "@puzzleSummary": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noPuzzles": "Aucun puzzle dans ce filtre.",
   "playerCount": "{count, plural, =1{1 joueur} other{{count} joueurs}}",
   "@playerCount": {
     "placeholders": {
