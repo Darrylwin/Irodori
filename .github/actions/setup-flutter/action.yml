@@ -1,0 +1,19 @@
+name: Setup Flutter
+description: Flutter from .fvmrc, dependencies and generated code. Needs a checkout.
+
+runs:
+  using: composite
+  steps:
+    - id: fvm
+      shell: bash
+      run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+    - uses: subosito/flutter-action@v2
+      with:
+        channel: stable
+        flutter-version: ${{ steps.fvm.outputs.version }}
+        cache: true
+    - shell: bash
+      working-directory: apps/mobile
+      run: |
+        flutter pub get
+        dart run build_runner build

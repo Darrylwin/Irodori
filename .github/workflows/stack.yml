@@ -1,0 +1,51 @@
+name: Stack
+
+on:
+  workflow_call:
+
+jobs:
+  docker:
+    name: Docker images and compose files
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+      - run: docker compose build
+      - run: >-
+          JWT_SECRET=ci-secret-of-at-least-32-characters-long APP_DOMAIN=ci.example.test
+          POSTGRES_PASSWORD=ci docker compose --env-file /dev/null -f deploy/compose.prod.yml config --quiet
+
+  load-smoke:
+    name: Load smoke test (correctness only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: postgresql://irodori:irodori@localhost:5432/irodori
+      LOAD_CLIENTS: "3"
+      LOAD_RATE: "10"
+      LOAD_DURATION_S: "20"
+      # Latency depends on the shared runner: it is measured by hand (ADR 025).
+      LOAD_LATENCY_CHECKS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node
+        with:
+          directory: apps/api
+      - run: docker compose up -d --build
+      - name: Wait for the API
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://localhost:3000/health/ready; then exit 0; fi
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+      - run: npm run load
+        working-directory: apps/api
+      - name: Logs of the API
+        if: failure()
+        run: docker compose logs api
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
