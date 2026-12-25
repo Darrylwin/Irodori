@@ -154,6 +154,15 @@
   "endRoomConfirm": "Terminer la partie pour tout le monde ?",
   "leaveRoom": "Quitter la salle",
   "leaveRoomConfirm": "Quitter cette salle ?",
+  "manageRoom": "Administrer la salle",
+  "inviteExpires": "{hours, plural, =0{Expire dans moins d'une heure} other{Expire dans {hours} h}}",
+  "@inviteExpires": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
   "joinWithCode": "Rejoindre avec un code",
   "joinWithCodeNeedsAccount": "Rejoindre avec un code (compte requis)",
   "roomCode": "Code de salle",

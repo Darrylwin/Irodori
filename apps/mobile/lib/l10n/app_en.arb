@@ -79,6 +79,8 @@
   "endRoomConfirm": "End the game for everyone?",
   "leaveRoom": "Leave the room",
   "leaveRoomConfirm": "Leave this room?",
+  "manageRoom": "Manage the room",
+  "inviteExpires": "{hours, plural, =0{Expires within an hour} other{Expires in {hours} h}}",
   "joinWithCode": "Join with a code",
   "joinWithCodeNeedsAccount": "Join with a code (account required)",
   "roomCode": "Room code",
