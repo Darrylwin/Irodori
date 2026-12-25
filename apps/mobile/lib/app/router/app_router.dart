@@ -8,6 +8,7 @@ import 'package:irodori/core/routing/route_paths.dart';
 import 'package:irodori/features/catalog/presentation/puzzles_screen.dart';
 import 'package:irodori/features/game/presentation/game_screen.dart';
 import 'package:irodori/features/results/presentation/result_screen.dart';
+import 'package:irodori/features/results/presentation/timelapse_screen.dart';
 import 'package:irodori/features/rooms/presentation/join_screen.dart';
 import 'package:irodori/features/rooms/presentation/room_screen.dart';
 import 'package:irodori/features/session/presentation/login_screen.dart';
@@ -99,6 +100,11 @@ GoRouter createRouter(
         path: RoutePaths.resultPattern,
         builder: (context, state) =>
             ResultScreen(roomId: state.pathParameters['id'] ?? ''),
+      ),
+      GoRoute(
+        path: RoutePaths.timelapsePattern,
+        builder: (context, state) =>
+            TimelapseScreen(roomId: state.pathParameters['id'] ?? ''),
       ),
       GoRoute(
         path: RoutePaths.invitePattern,

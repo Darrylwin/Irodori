@@ -15,6 +15,9 @@ abstract interface class RoomsRepository {
   /// Closed rooms only.
   Future<RoomResult> result(String roomId);
 
+  /// Every drawing step of a closed room: color by cell index, in order.
+  Future<List<Map<int, int>>> timelapse(String roomId);
+
   Future<JoinedRoom> rejoin(String roomId);
 
   Future<void> leave(String roomId);

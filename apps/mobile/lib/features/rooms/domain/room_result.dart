@@ -25,6 +25,7 @@ final class RoomResult {
     required this.correctCells,
     required this.paintableCells,
     this.stats,
+    this.journalAvailable = false,
   });
 
   final RoomStatus status;
@@ -37,4 +38,7 @@ final class RoomResult {
 
   /// Null while the server has not computed it yet.
   final List<PlayerStats>? stats;
+
+  /// False once the server has deleted the events: no timelapse.
+  final bool journalAvailable;
 }
