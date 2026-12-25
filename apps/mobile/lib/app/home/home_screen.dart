@@ -11,6 +11,7 @@ import 'package:irodori/features/session/presentation/session_bloc.dart';
 import 'package:irodori/l10n/app_localizations.dart';
 import 'package:irodori/shared/confirm_dialog.dart';
 import 'package:irodori/shared/load_consumer.dart';
+import 'package:irodori/shared/load_cubit.dart';
 import 'package:material_ui/material_ui.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -127,10 +128,10 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        BlocBuilder<MyRoomsCubit, Object?>(
+        BlocBuilder<MyRoomsCubit, LoadState<RoomPage>>(
           bloc: _active,
-          builder: (context, _) {
-            final room = _active.state.data?.items.firstOrNull;
+          builder: (context, state) {
+            final room = state.data?.items.firstOrNull;
             return room == null
                 ? const SizedBox.shrink()
                 : RoomTile(
@@ -181,10 +182,13 @@ class _HomeScreenState extends State<HomeScreen> {
             for (final room in page.items)
               RoomTile(
                 room: room,
-                // Finished rooms open with the result screen.
-                onTap: cubit.closed
-                    ? null
-                    : () => unawaited(_open(RoutePaths.room(room.id))),
+                onTap: () => unawaited(
+                  _open(
+                    cubit.closed
+                        ? RoutePaths.result(room.id)
+                        : RoutePaths.room(room.id),
+                  ),
+                ),
               ),
             if (page.nextCursor != null)
               TextButton(

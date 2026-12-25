@@ -81,6 +81,29 @@
     }
   },
   "noPuzzles": "Aucun puzzle dans ce filtre.",
+  "resultBravo": "Bravo !",
+  "resultOver": "Partie terminée",
+  "resultScore": "{correct, plural, =1{1 case sur {total} est juste.} other{{correct} cases sur {total} sont justes.}}",
+  "@resultScore": {
+    "placeholders": {
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "showResult": "Voir le résultat",
+  "statsPending": "Le bilan n'est pas encore prêt.",
+  "paintedCells": "{count, plural, =1{1 case peinte} other{{count} cases peintes}}",
+  "@paintedCells": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "playerCount": "{count, plural, =1{1 joueur} other{{count} joueurs}}",
   "@playerCount": {
     "placeholders": {

@@ -1,4 +1,5 @@
 import 'package:irodori/features/rooms/domain/room.dart';
+import 'package:irodori/features/rooms/domain/room_result.dart';
 
 /// Failures are `AppFailure`.
 abstract interface class RoomsRepository {
@@ -10,6 +11,9 @@ abstract interface class RoomsRepository {
   Future<RoomPage> mine({required bool closed, String? cursor});
 
   Future<Room> room(String roomId);
+
+  /// Closed rooms only.
+  Future<RoomResult> result(String roomId);
 
   Future<JoinedRoom> rejoin(String roomId);
 

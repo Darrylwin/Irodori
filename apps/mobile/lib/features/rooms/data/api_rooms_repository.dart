@@ -5,8 +5,10 @@ import 'package:irodori/core/network/api_guard.dart';
 import 'package:irodori/core/network/auth_interceptor.dart';
 import 'package:irodori/core/network/token_manager.dart';
 import 'package:irodori/core/storage/token_store.dart';
+import 'package:irodori/features/rooms/data/result_dto.dart';
 import 'package:irodori/features/rooms/data/room_dto.dart';
 import 'package:irodori/features/rooms/domain/room.dart';
+import 'package:irodori/features/rooms/domain/room_result.dart';
 import 'package:irodori/features/rooms/domain/rooms_repository.dart';
 
 /// Invite tokens come from links: anything else must not reach a path.
@@ -58,6 +60,14 @@ final class ApiRoomsRepository implements RoomsRepository {
     return guardApi(() async {
       final response = await _client.get<Object?>('/rooms/$roomId');
       return RoomDto.fromJson(asJsonObject(response.data)).toDomain();
+    });
+  }
+
+  @override
+  Future<RoomResult> result(String roomId) {
+    return guardApi(() async {
+      final response = await _client.get<Object?>('/rooms/$roomId/result');
+      return RoomResultDto.fromJson(asJsonObject(response.data)).toDomain();
     });
   }
 

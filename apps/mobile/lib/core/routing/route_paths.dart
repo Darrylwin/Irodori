@@ -9,14 +9,16 @@ abstract final class RoutePaths {
   static const String puzzles = '/puzzles';
   static const String join = '/join';
   static const String roomPattern = '/room/:id';
+  static const String roomPanelPattern = '/room/:id/panel';
+  static const String resultPattern = '/room/:id/result';
   static const String invitePrefix = '/i/';
   static const String invitePattern = '/i/:token';
 
   static String room(String id) => '/room/$id';
 
-  static String invite(String token) => '$invitePrefix$token';
-
-  static const String roomPanelPattern = '/room/:id/panel';
-
   static String roomPanel(String id) => '/room/$id/panel';
+
+  static String result(String id) => '/room/$id/result';
+
+  static String invite(String token) => '$invitePrefix$token';
 }

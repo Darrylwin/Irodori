@@ -53,8 +53,17 @@ class _GameScreenState extends State<GameScreen> {
     final l10n = AppLocalizations.of(context);
     return BlocConsumer<GameBloc, GameViewState>(
       bloc: _game,
-      listenWhen: (previous, current) => previous.refusals != current.refusals,
+      listenWhen: (previous, current) =>
+          previous.refusals != current.refusals ||
+          previous.link != current.link,
       listener: (context, state) {
+        // Under another screen, the closed message offers the result instead.
+        if (state.link == LinkStatus.closed) {
+          if (ModalRoute.of(context)?.isCurrent ?? false) {
+            _showResult();
+          }
+          return;
+        }
         final refusal = state.refusal;
         if (refusal != null) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -95,10 +104,19 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
+  void _showResult() => context.go(RoutePaths.result(widget.roomId));
+
   Widget _body(GameViewState state) {
     final l10n = AppLocalizations.of(context);
+    if (state.link == LinkStatus.closed) {
+      return StateMessage(
+        icon: Icons.flag_outlined,
+        message: l10n.errorRoomClosed,
+        actionLabel: l10n.showResult,
+        onAction: _showResult,
+      );
+    }
     final ending = switch (state.link) {
-      LinkStatus.closed => (Icons.flag_outlined, l10n.errorRoomClosed),
       LinkStatus.replaced => (Icons.devices, l10n.linkReplaced),
       LinkStatus.throttled => (Icons.speed, l10n.errorRateLimited),
       LinkStatus.outdated => (
@@ -108,6 +126,7 @@ class _GameScreenState extends State<GameScreen> {
       LinkStatus.failed => (Icons.error_outline, l10n.errorGeneric),
       LinkStatus.removed => (Icons.block, l10n.errorNotAMember),
       LinkStatus.signedOut => (Icons.lock_outline, l10n.errorSessionExpired),
+      LinkStatus.closed ||
       LinkStatus.connecting ||
       LinkStatus.synced ||
       LinkStatus.reconnecting => null,
