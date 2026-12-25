@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:irodori/app/home/home_screen.dart';
 import 'package:irodori/app/invite/invite_route.dart';
 import 'package:irodori/app/router/pending_invite.dart';
+import 'package:irodori/app/router/sheet_page.dart';
 import 'package:irodori/app/startup/startup_screen.dart';
 import 'package:irodori/core/routing/route_paths.dart';
 import 'package:irodori/features/catalog/presentation/puzzles_screen.dart';
@@ -10,7 +11,7 @@ import 'package:irodori/features/game/presentation/game_screen.dart';
 import 'package:irodori/features/results/presentation/result_screen.dart';
 import 'package:irodori/features/results/presentation/timelapse_screen.dart';
 import 'package:irodori/features/rooms/presentation/join_screen.dart';
-import 'package:irodori/features/rooms/presentation/room_screen.dart';
+import 'package:irodori/features/rooms/presentation/room_panel.dart';
 import 'package:irodori/features/session/presentation/login_screen.dart';
 import 'package:irodori/features/session/presentation/register_screen.dart';
 import 'package:irodori/features/session/presentation/session_bloc.dart';
@@ -93,8 +94,10 @@ GoRouter createRouter(
       ),
       GoRoute(
         path: RoutePaths.roomPanelPattern,
-        builder: (context, state) =>
-            RoomScreen(roomId: state.pathParameters['id'] ?? ''),
+        pageBuilder: (context, state) => SheetPage<void>(
+          key: state.pageKey,
+          child: RoomPanel(roomId: state.pathParameters['id'] ?? ''),
+        ),
       ),
       GoRoute(
         path: RoutePaths.resultPattern,
