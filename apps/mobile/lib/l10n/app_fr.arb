@@ -104,6 +104,18 @@
       }
     }
   },
+  "watchTimelapse": "Revoir le timelapse",
+  "timelapseTitle": "Timelapse · {title}",
+  "@timelapseTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelapseEmpty": "Aucun geste à rejouer.",
+  "play": "Lecture",
+  "pause": "Pause",
   "playerCount": "{count, plural, =1{1 joueur} other{{count} joueurs}}",
   "@playerCount": {
     "placeholders": {

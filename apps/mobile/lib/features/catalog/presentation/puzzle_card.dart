@@ -1,5 +1,6 @@
 import 'package:irodori/features/catalog/domain/puzzle.dart';
 import 'package:irodori/l10n/app_localizations.dart';
+import 'package:irodori/shared/design/pixel_image.dart';
 import 'package:irodori/shared/design/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,11 +53,14 @@ class PuzzleCard extends StatelessWidget {
                     child: Stack(
                       children: <Widget>[
                         Center(
-                          child: AspectRatio(
-                            aspectRatio: puzzle.width / puzzle.height,
-                            child: CustomPaint(
-                              painter: _PreviewPainter(puzzle),
-                            ),
+                          child: PixelImage(
+                            width: puzzle.width,
+                            height: puzzle.height,
+                            cells: puzzle.target,
+                            palette: <int, Color>{
+                              for (final color in puzzle.palette)
+                                color.number: Color(0xFF000000 | color.rgb),
+                            },
                           ),
                         ),
                         // The selection is never told by color alone.
@@ -97,31 +101,4 @@ class PuzzleCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _PreviewPainter extends CustomPainter {
-  const _PreviewPainter(this.puzzle);
-
-  final Puzzle puzzle;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final colors = <int, Paint>{
-      for (final color in puzzle.palette)
-        color.number: Paint()..color = Color(0xFF000000 | color.rgb),
-    };
-    final cell = size.width / puzzle.width;
-    for (var i = 0; i < puzzle.target.length; i++) {
-      final paint = colors[puzzle.target[i]];
-      if (paint != null) {
-        final x = (i % puzzle.width) * cell;
-        final y = (i ~/ puzzle.width) * cell;
-        canvas.drawRect(Rect.fromLTWH(x, y, cell, cell), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_PreviewPainter oldDelegate) =>
-      oldDelegate.puzzle != puzzle;
 }

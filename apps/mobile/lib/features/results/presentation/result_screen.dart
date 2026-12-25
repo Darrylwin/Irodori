@@ -117,6 +117,15 @@ class _ResultScreenState extends State<ResultScreen> {
           ]..sort((a, b) => b.cellsPainted.compareTo(a.cellsPainted)))
             _player(player),
         const SizedBox(height: Spacing.l),
+        if (result.journalAvailable) ...<Widget>[
+          OutlinedButton(
+            onPressed: () => unawaited(
+              context.push<void>(RoutePaths.timelapse(widget.roomId)),
+            ),
+            child: Text(l10n.watchTimelapse),
+          ),
+          const SizedBox(height: Spacing.s),
+        ],
         FilledButton(
           onPressed: () => context.go(RoutePaths.home),
           child: Text(l10n.backHome),

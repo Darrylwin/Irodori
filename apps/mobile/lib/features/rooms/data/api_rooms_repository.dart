@@ -7,6 +7,7 @@ import 'package:irodori/core/network/token_manager.dart';
 import 'package:irodori/core/storage/token_store.dart';
 import 'package:irodori/features/rooms/data/result_dto.dart';
 import 'package:irodori/features/rooms/data/room_dto.dart';
+import 'package:irodori/features/rooms/data/timelapse_parser.dart';
 import 'package:irodori/features/rooms/domain/room.dart';
 import 'package:irodori/features/rooms/domain/room_result.dart';
 import 'package:irodori/features/rooms/domain/rooms_repository.dart';
@@ -68,6 +69,24 @@ final class ApiRoomsRepository implements RoomsRepository {
     return guardApi(() async {
       final response = await _client.get<Object?>('/rooms/$roomId/result');
       return RoomResultDto.fromJson(asJsonObject(response.data)).toDomain();
+    });
+  }
+
+  @override
+  Future<List<Map<int, int>>> timelapse(String roomId) {
+    return guardApi(() async {
+      final steps = <Map<int, int>>[];
+      int? after = 0;
+      while (after != null) {
+        final response = await _client.get<Object?>(
+          '/rooms/$roomId/timelapse',
+          queryParameters: <String, String>{'afterSeq': '$after'},
+        );
+        final page = parseTimelapsePage(response.data, after: after);
+        steps.addAll(page.steps);
+        after = page.nextSeq;
+      }
+      return steps;
     });
   }
 

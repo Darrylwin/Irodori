@@ -37,6 +37,7 @@ abstract class RoomResultDto with _$RoomResultDto {
     required String grid,
     required int correctCells,
     required int paintableCells,
+    required bool journalAvailable,
     List<PlayerStatsDto>? stats,
   }) = _RoomResultDto;
 
@@ -53,6 +54,7 @@ abstract class RoomResultDto with _$RoomResultDto {
       grid: GridCodec.decode(grid),
       correctCells: correctCells,
       paintableCells: paintableCells,
+      journalAvailable: journalAvailable,
       stats: stats?.map((player) => player.toDomain()).toList(),
     );
   }
