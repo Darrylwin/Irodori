@@ -19,5 +19,10 @@ abstract interface class SessionRepository {
 
   Future<User> login({required String email, required String password});
 
+  Future<User> rename(String displayName);
+
+  /// Anonymizes the user on the server, then forgets the session.
+  Future<void> deleteAccount();
+
   Future<void> logout();
 }

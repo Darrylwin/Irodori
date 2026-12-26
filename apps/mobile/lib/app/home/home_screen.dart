@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:irodori/app/settings/settings_tab.dart';
 import 'package:irodori/core/routing/route_paths.dart';
 import 'package:irodori/features/catalog/domain/catalog_repository.dart';
 import 'package:irodori/features/catalog/domain/puzzle.dart';
@@ -11,7 +12,6 @@ import 'package:irodori/features/rooms/presentation/rooms_list.dart';
 import 'package:irodori/features/session/domain/user.dart';
 import 'package:irodori/features/session/presentation/session_bloc.dart';
 import 'package:irodori/l10n/app_localizations.dart';
-import 'package:irodori/shared/confirm_dialog.dart';
 import 'package:irodori/shared/design/pixel_image.dart';
 import 'package:irodori/shared/design/tokens.dart';
 import 'package:irodori/shared/failure_message.dart';
@@ -68,22 +68,6 @@ class _HomeScreenState extends State<HomeScreen> {
     await _closed.load();
   }
 
-  Future<void> _signOut({required bool guest}) async {
-    final session = context.read<SessionBloc>();
-    final l10n = AppLocalizations.of(context);
-    if (guest) {
-      final confirmed = await confirmAction(
-        context,
-        message: l10n.guestSignOutWarning,
-        actionLabel: l10n.signOut,
-      );
-      if (!confirmed) {
-        return;
-      }
-    }
-    session.add(const LogoutRequested());
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -100,7 +84,9 @@ class _HomeScreenState extends State<HomeScreen> {
               children: <Widget>[
                 _play(user?.displayName ?? '', puzzles, guest: guest),
                 _myRooms(puzzles),
-                _settings(guest: guest),
+                SettingsTab(
+                  onCreateAccount: () => unawaited(_open(RoutePaths.register)),
+                ),
               ],
             );
           },
@@ -290,24 +276,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _settings({required bool guest}) {
-    final l10n = AppLocalizations.of(context);
-    return ListView(
-      padding: const EdgeInsets.all(Spacing.l),
-      children: <Widget>[
-        if (guest)
-          FilledButton(
-            onPressed: () => unawaited(_open(RoutePaths.register)),
-            child: Text(l10n.createAccount),
-          ),
-        TextButton(
-          onPressed: () => unawaited(_signOut(guest: guest)),
-          child: Text(l10n.signOut),
-        ),
-      ],
     );
   }
 }

@@ -34,6 +34,13 @@ final class FakeSessionRepository implements SessionRepository {
       _answer(maya);
 
   @override
+  Future<User> rename(String displayName) async =>
+      _answer(User(id: maya.id, kind: maya.kind, displayName: displayName));
+
+  @override
+  Future<void> deleteAccount() async => _answer<Object?>(null);
+
+  @override
   Future<void> logout() async {}
 
   T _answer<T>(T value) {

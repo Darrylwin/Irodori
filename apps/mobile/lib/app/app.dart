@@ -6,6 +6,7 @@ import 'package:irodori/app/di/app_dependencies.dart';
 import 'package:irodori/app/router/app_router.dart';
 import 'package:irodori/app/router/pending_invite.dart';
 import 'package:irodori/app/router/session_listenable.dart';
+import 'package:irodori/app/settings/locale_cubit.dart';
 import 'package:irodori/app/theme/app_theme.dart';
 import 'package:irodori/core/routing/invite_link.dart';
 import 'package:irodori/features/catalog/domain/catalog_repository.dart';
@@ -31,6 +32,7 @@ class _AppState extends State<App> {
   late final SessionBloc _session = SessionBloc(
     widget.dependencies.sessionRepository,
   )..add(const SessionStarted());
+  late final LocaleCubit _locale = LocaleCubit(widget.dependencies.localeStore);
   late final SessionListenable _sessionChanges = SessionListenable(_session);
   final PendingInvite _invite = PendingInvite();
   late final GoRouter _router = createRouter(
@@ -43,6 +45,7 @@ class _AppState extends State<App> {
   @override
   void initState() {
     super.initState();
+    unawaited(_locale.load());
     _links = widget.dependencies.links.listen((uri) {
       final token = inviteTokenFrom(uri);
       if (token != null) {
@@ -58,6 +61,7 @@ class _AppState extends State<App> {
     _sessionChanges.dispose();
     _invite.dispose();
     unawaited(_session.close());
+    unawaited(_locale.close());
     super.dispose();
   }
 
@@ -75,16 +79,23 @@ class _AppState extends State<App> {
           value: widget.dependencies.gameSessionFactory,
         ),
       ],
-      child: BlocProvider<SessionBloc>.value(
-        value: _session,
-        child: MaterialApp.router(
-          onGenerateTitle: (BuildContext context) =>
-              AppLocalizations.of(context).appName,
-          theme: AppTheme.light(),
-          darkTheme: AppTheme.dark(),
-          routerConfig: _router,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider<SessionBloc>.value(value: _session),
+          BlocProvider<LocaleCubit>.value(value: _locale),
+        ],
+        child: BlocBuilder<LocaleCubit, Locale?>(
+          bloc: _locale,
+          builder: (context, locale) => MaterialApp.router(
+            locale: locale,
+            onGenerateTitle: (BuildContext context) =>
+                AppLocalizations.of(context).appName,
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
+            routerConfig: _router,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
         ),
       ),
     );
