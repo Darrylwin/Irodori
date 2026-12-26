@@ -1,5 +1,7 @@
 import 'package:app_links/app_links.dart';
+import 'package:irodori/app/device/plus_wake_lock.dart';
 import 'package:irodori/core/config/app_config.dart';
+import 'package:irodori/core/device/wake_lock.dart';
 import 'package:irodori/core/network/api_dio.dart';
 import 'package:irodori/core/network/auth_interceptor.dart';
 import 'package:irodori/core/network/token_manager.dart';
@@ -26,6 +28,7 @@ final class AppDependencies {
     required this.links,
     required this.gameSessionFactory,
     this.localeStore = const VolatileLocaleStore(),
+    this.wakeLock = const NoWakeLock(),
   });
 
   factory AppDependencies.production() {
@@ -47,6 +50,7 @@ final class AppDependencies {
         target: target,
       ),
       localeStore: const SecureLocaleStore(),
+      wakeLock: const PlusWakeLock(),
     );
   }
 
@@ -56,4 +60,5 @@ final class AppDependencies {
   final Stream<Uri> links;
   final GameSessionFactory gameSessionFactory;
   final LocaleStore localeStore;
+  final WakeLock wakeLock;
 }

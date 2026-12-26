@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
+import 'package:irodori/app/device/keep_screen_on.dart';
 import 'package:irodori/app/home/home_screen.dart';
 import 'package:irodori/app/invite/invite_route.dart';
 import 'package:irodori/app/router/pending_invite.dart';
@@ -93,7 +94,10 @@ GoRouter createRouter(
         path: RoutePaths.roomPattern,
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
-          return GameScreen(key: ValueKey<String>(id), roomId: id);
+          return KeepScreenOn(
+            key: ValueKey<String>(id),
+            child: GameScreen(roomId: id),
+          );
         },
       ),
       GoRoute(
