@@ -50,6 +50,16 @@ final class RegisterRequested extends SessionSubmission {
   final String? displayName;
 }
 
+final class RenameRequested extends SessionSubmission {
+  const RenameRequested(this.displayName);
+
+  final String displayName;
+}
+
+final class DeleteAccountRequested extends SessionSubmission {
+  const DeleteAccountRequested();
+}
+
 final class LogoutRequested extends SessionSubmission {
   const LogoutRequested();
 }
@@ -163,6 +173,11 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
             password: password,
             displayName: displayName,
           );
+        case RenameRequested(:final displayName):
+          user = await _repository.rename(displayName);
+        case DeleteAccountRequested():
+          await _repository.deleteAccount();
+          user = null;
         case LogoutRequested():
           await _repository.logout();
           user = null;

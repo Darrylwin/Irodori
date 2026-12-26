@@ -3,6 +3,7 @@ import 'package:irodori/core/config/app_config.dart';
 import 'package:irodori/core/network/api_dio.dart';
 import 'package:irodori/core/network/auth_interceptor.dart';
 import 'package:irodori/core/network/token_manager.dart';
+import 'package:irodori/core/storage/locale_store.dart';
 import 'package:irodori/core/storage/secure_token_store.dart';
 import 'package:irodori/features/catalog/data/api_catalog_repository.dart';
 import 'package:irodori/features/catalog/domain/catalog_repository.dart';
@@ -24,6 +25,7 @@ final class AppDependencies {
     required this.roomsRepository,
     required this.links,
     required this.gameSessionFactory,
+    this.localeStore = const VolatileLocaleStore(),
   });
 
   factory AppDependencies.production() {
@@ -44,6 +46,7 @@ final class AppDependencies {
         roomId: roomId,
         target: target,
       ),
+      localeStore: const SecureLocaleStore(),
     );
   }
 
@@ -52,4 +55,5 @@ final class AppDependencies {
   final RoomsRepository roomsRepository;
   final Stream<Uri> links;
   final GameSessionFactory gameSessionFactory;
+  final LocaleStore localeStore;
 }

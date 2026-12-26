@@ -34,6 +34,12 @@ final class _PendingSessionRepository implements SessionRepository {
       _guest.future;
 
   @override
+  Future<User> rename(String displayName) => _guest.future;
+
+  @override
+  Future<void> deleteAccount() async {}
+
+  @override
   Future<void> logout() async {}
 }
 

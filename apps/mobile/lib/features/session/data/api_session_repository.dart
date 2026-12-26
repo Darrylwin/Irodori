@@ -70,6 +70,25 @@ final class ApiSessionRepository implements SessionRepository {
   }
 
   @override
+  Future<User> rename(String displayName) {
+    return guardApi(() async {
+      final response = await _client.patch<Object?>(
+        '/me',
+        data: <String, String>{'displayName': displayName},
+      );
+      return UserDto.fromJson(asJsonObject(response.data)).toDomain();
+    });
+  }
+
+  @override
+  Future<void> deleteAccount() {
+    return guardApi(() async {
+      await _client.delete<Object?>('/me');
+      await _tokens.clear();
+    });
+  }
+
+  @override
   Future<void> logout() async {
     final current = await _tokens.read();
     if (current == null) {
