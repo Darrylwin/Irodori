@@ -163,6 +163,11 @@
       }
     }
   },
+  "newGame": "Nouvelle partie",
+  "newGameHint": "Choisis un puzzle et invite jusqu'à 4 amis.",
+  "ongoingGame": "Partie en cours",
+  "resume": "Reprendre",
+  "finishedRoomsHint": "Les parties terminées apparaissent dans « Terminées ».",
   "joinWithCode": "Rejoindre avec un code",
   "joinWithCodeNeedsAccount": "Rejoindre avec un code (compte requis)",
   "roomCode": "Code de salle",
