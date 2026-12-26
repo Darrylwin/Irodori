@@ -6,6 +6,7 @@ abstract final class RoutePaths {
   static const String home = '/home';
   static const String login = '/auth/login';
   static const String register = '/auth/register';
+  static const String registerThenJoin = '$register?next=join';
   static const String puzzles = '/puzzles';
   static const String join = '/join';
   static const String roomPattern = '/room/:id';

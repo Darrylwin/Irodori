@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:irodori/core/routing/route_paths.dart';
+import 'package:irodori/features/session/presentation/password_field.dart';
 import 'package:irodori/features/session/presentation/session_bloc.dart';
 import 'package:irodori/features/session/presentation/session_form.dart';
 import 'package:irodori/l10n/app_localizations.dart';
+import 'package:irodori/shared/design/tokens.dart';
+import 'package:irodori/shared/irodori_logo.dart';
 import 'package:material_ui/material_ui.dart';
 
-// ASSUMPTION: screen not designed yet.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -39,33 +41,41 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final busy = context.select((SessionBloc bloc) => bloc.state.busy);
     return SessionPage(
       formKey: _form,
       title: l10n.signIn,
       children: <Widget>[
+        const Center(child: IrodoriLogo(size: 72)),
+        const SizedBox(height: Spacing.m),
+        Text(
+          l10n.welcomeBack,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+        const SizedBox(height: Spacing.l),
         TextFormField(
           controller: _email,
           keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
           autofillHints: const <String>[AutofillHints.email],
           decoration: InputDecoration(labelText: l10n.emailLabel),
           validator: (value) => validateEmail(l10n, value),
         ),
-        const SizedBox(height: 16),
-        TextFormField(
+        const SizedBox(height: Spacing.m),
+        PasswordField(
           controller: _password,
-          obscureText: true,
-          autofillHints: const <String>[AutofillHints.password],
-          decoration: InputDecoration(labelText: l10n.passwordLabel),
+          autofillHint: AutofillHints.password,
           validator: (value) =>
               (value ?? '').isEmpty ? l10n.passwordRequired : null,
-          onFieldSubmitted: (_) => _submit(),
+          onSubmitted: _submit,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: Spacing.l),
         SubmitButton(label: l10n.signIn, onPressed: _submit),
         TextButton(
-          onPressed: () {
-            unawaited(context.push<void>(RoutePaths.register));
-          },
+          onPressed: busy
+              ? null
+              : () => unawaited(context.push<void>(RoutePaths.register)),
           child: Text(l10n.createAccount),
         ),
       ],
