@@ -8,6 +8,7 @@ import 'package:irodori/app/router/pending_invite.dart';
 import 'package:irodori/app/router/session_listenable.dart';
 import 'package:irodori/app/settings/locale_cubit.dart';
 import 'package:irodori/app/theme/app_theme.dart';
+import 'package:irodori/core/device/wake_lock.dart';
 import 'package:irodori/core/routing/invite_link.dart';
 import 'package:irodori/features/catalog/domain/catalog_repository.dart';
 import 'package:irodori/features/game/application/game_session_factory.dart';
@@ -78,6 +79,7 @@ class _AppState extends State<App> {
         RepositoryProvider<GameSessionFactory>.value(
           value: widget.dependencies.gameSessionFactory,
         ),
+        RepositoryProvider<WakeLock>.value(value: widget.dependencies.wakeLock),
       ],
       child: MultiBlocProvider(
         providers: [
