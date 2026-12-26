@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:irodori/core/error/error_code.dart';
 import 'package:irodori/core/routing/route_paths.dart';
 import 'package:irodori/features/session/presentation/session_bloc.dart';
 import 'package:irodori/features/session/presentation/session_form.dart';
@@ -41,11 +40,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     final textTheme = Theme.of(context).textTheme;
     final muted = context.colors.muted;
     final busy = context.select((SessionBloc bloc) => bloc.state.busy);
-    // An expired session is reported before this screen exists.
-    final expired = context.select(
-      (SessionBloc bloc) =>
-          bloc.state.failure?.code == ErrorCode.unauthenticated,
-    );
     return SessionPage(
       formKey: _form,
       footer: Padding(
@@ -73,10 +67,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           style: textTheme.bodyLarge?.copyWith(color: muted),
         ),
         const SizedBox(height: Spacing.xl),
-        if (expired) ...<Widget>[
-          Text(l10n.errorSessionExpired, textAlign: TextAlign.center),
-          const SizedBox(height: Spacing.m),
-        ],
         TextFormField(
           controller: _name,
           maxLength: 24,

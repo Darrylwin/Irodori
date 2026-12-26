@@ -175,8 +175,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: Spacing.m),
         OutlinedButton(
-          onPressed: () =>
-              unawaited(_open(guest ? RoutePaths.register : RoutePaths.join)),
+          onPressed: () => unawaited(
+            _open(guest ? RoutePaths.registerThenJoin : RoutePaths.join),
+          ),
           child: Text(
             guest ? l10n.joinWithCodeNeedsAccount : l10n.joinWithCode,
             textAlign: TextAlign.center,

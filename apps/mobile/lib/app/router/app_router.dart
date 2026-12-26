@@ -75,7 +75,11 @@ GoRouter createRouter(
       ),
       GoRoute(
         path: RoutePaths.register,
-        builder: (context, state) => const RegisterScreen(),
+        builder: (context, state) => RegisterScreen(
+          destination: state.uri.queryParameters['next'] == 'join'
+              ? RoutePaths.join
+              : RoutePaths.home,
+        ),
       ),
       GoRoute(
         path: RoutePaths.puzzles,
