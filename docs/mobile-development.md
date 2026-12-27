@@ -27,8 +27,8 @@ produites sont commitées.
 
 ## Release
 
-Le workflow `release.yml` construit l'APK signé, envoie les symboles à Sentry et publie une release
-GitHub.
+Un tag `mobile-vX.Y.Z` lance `release-mobile.yml` : APK signé, symboles envoyés à Sentry, release
+GitHub. Stratégie : [ADR 031](decisions/031-strategie-de-release.md).
 
 Réglages du dépôt (Settings, Secrets and variables, Actions) :
 
@@ -43,11 +43,15 @@ Réglages du dépôt (Settings, Secrets and variables, Actions) :
 La clé est créée une seule fois, hors du dépôt, et sauvegardée. La perdre empêche de mettre à jour
 une application déjà installée.
 
-Publier : augmenter `version` dans `pubspec.yaml`, fusionner, puis depuis `main` :
+Publier :
+
+1. Dans `pubspec.yaml`, augmenter `version` (`X.Y.Z+N`, `N` augmente à chaque publication).
+2. Fusionner dans `main`.
+3. Depuis `main` à jour, avec la même version `X.Y.Z` :
 
 ```
-git tag v0.1.0
-git push origin v0.1.0
+git tag mobile-v0.1.0
+git push origin mobile-v0.1.0
 ```
 
 Un APK de release refuse le trafic HTTP en clair : le serveur doit être en https.
