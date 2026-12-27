@@ -21,7 +21,7 @@ class StateMessage extends StatelessWidget {
     final label = actionLabel;
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(Spacing.l),
+        padding: const EdgeInsets.all(Spacing.page),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[

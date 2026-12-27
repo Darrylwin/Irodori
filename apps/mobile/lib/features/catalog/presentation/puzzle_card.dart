@@ -33,7 +33,6 @@ class PuzzleCard extends StatelessWidget {
         button: true,
         selected: selected,
         child: Card(
-          margin: EdgeInsets.zero,
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(Radii.card),
@@ -45,7 +44,7 @@ class PuzzleCard extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(Spacing.page),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[

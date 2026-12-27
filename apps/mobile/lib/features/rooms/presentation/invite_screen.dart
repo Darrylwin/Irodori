@@ -5,6 +5,7 @@ import 'package:irodori/core/error/error_code.dart';
 import 'package:irodori/features/rooms/domain/room.dart';
 import 'package:irodori/features/rooms/domain/rooms_repository.dart';
 import 'package:irodori/l10n/app_localizations.dart';
+import 'package:irodori/shared/design/form_page.dart';
 import 'package:irodori/shared/design/state_message.dart';
 import 'package:irodori/shared/design/tokens.dart';
 import 'package:irodori/shared/display_name.dart';
@@ -136,65 +137,61 @@ class _InviteScreenState extends State<InviteScreen> {
     }
     return Form(
       key: _form,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(Spacing.l),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            const Center(child: IrodoriLogo(size: 72)),
-            const SizedBox(height: Spacing.m),
-            Text(
-              preview.puzzleTitle,
-              textAlign: TextAlign.center,
-              style: text.headlineMedium,
+      child: FormPage(
+        children: <Widget>[
+          const Center(child: IrodoriLogo(size: 72)),
+          const SizedBox(height: Spacing.m),
+          Text(
+            preview.puzzleTitle,
+            textAlign: TextAlign.center,
+            style: text.headlineMedium,
+          ),
+          const SizedBox(height: Spacing.s),
+          Text(
+            '${l10n.seats(preview.memberCount, preview.maxPlayers)} · '
+            '${l10n.ongoingGame}',
+            textAlign: TextAlign.center,
+          ),
+          // The button stays: a member coming back is admitted anyway.
+          if (preview.memberCount >= preview.maxPlayers) ...<Widget>[
+            const SizedBox(height: Spacing.s),
+            Text(l10n.errorRoomFull, textAlign: TextAlign.center),
+          ],
+          const SizedBox(height: Spacing.l),
+          if (widget.needsName) ...<Widget>[
+            TextFormField(
+              controller: _name,
+              maxLength: 24,
+              decoration: InputDecoration(
+                labelText: l10n.nameInRoomLabel,
+                errorMaxLines: 3,
+              ),
+              validator: (value) => validateDisplayName(l10n, value),
+              onFieldSubmitted: (_) => unawaited(_join()),
             ),
+            const SizedBox(height: Spacing.l),
+          ],
+          FilledButton(
+            onPressed: joining ? null : () => unawaited(_join()),
+            child: joining
+                ? SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      semanticsLabel: l10n.joinRoom,
+                    ),
+                  )
+                : Text(l10n.joinRoom, textAlign: TextAlign.center),
+          ),
+          if (widget.needsName) ...<Widget>[
             const SizedBox(height: Spacing.s),
             Text(
-              '${l10n.seats(preview.memberCount, preview.maxPlayers)} · '
-              '${l10n.ongoingGame}',
+              l10n.noAccountNeeded,
               textAlign: TextAlign.center,
+              style: text.bodySmall,
             ),
-            // The button stays: a member coming back is admitted anyway.
-            if (preview.memberCount >= preview.maxPlayers) ...<Widget>[
-              const SizedBox(height: Spacing.s),
-              Text(l10n.errorRoomFull, textAlign: TextAlign.center),
-            ],
-            const SizedBox(height: Spacing.l),
-            if (widget.needsName) ...<Widget>[
-              TextFormField(
-                controller: _name,
-                maxLength: 24,
-                decoration: InputDecoration(
-                  labelText: l10n.nameInRoomLabel,
-                  errorMaxLines: 3,
-                ),
-                validator: (value) => validateDisplayName(l10n, value),
-                onFieldSubmitted: (_) => unawaited(_join()),
-              ),
-              const SizedBox(height: Spacing.s),
-            ],
-            FilledButton(
-              onPressed: joining ? null : () => unawaited(_join()),
-              child: joining
-                  ? SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        semanticsLabel: l10n.joinRoom,
-                      ),
-                    )
-                  : Text(l10n.joinRoom, textAlign: TextAlign.center),
-            ),
-            if (widget.needsName) ...<Widget>[
-              const SizedBox(height: Spacing.s),
-              Text(
-                l10n.noAccountNeeded,
-                textAlign: TextAlign.center,
-                style: text.bodySmall,
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }

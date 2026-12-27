@@ -83,7 +83,7 @@
   "timelapseEmpty": "Nothing to replay.",
   "play": "Play",
   "pause": "Pause",
-  "playerCount": "{count, plural, =1{1 player} other{{count} players}}",
+  "playerCount": "{count, plural, =0{No player in the room} =1{1 player} other{{count} players}}",
   "room": "Room",
   "refresh": "Refresh",
   "copy": "Copy",

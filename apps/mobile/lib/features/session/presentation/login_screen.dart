@@ -72,6 +72,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: Spacing.l),
         SubmitButton(label: l10n.signIn, onPressed: _submit),
+        const SizedBox(height: Spacing.s),
         TextButton(
           onPressed: busy
               ? null

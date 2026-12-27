@@ -79,7 +79,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           validator: (value) => validateDisplayName(l10n, value),
           onFieldSubmitted: (_) => _submit(),
         ),
-        const SizedBox(height: Spacing.s),
+        const SizedBox(height: Spacing.l),
         SubmitButton(label: l10n.playAsGuest, onPressed: _submit),
         const SizedBox(height: Spacing.s),
         TextButton(

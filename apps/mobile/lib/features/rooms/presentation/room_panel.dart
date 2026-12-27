@@ -10,7 +10,8 @@ import 'package:irodori/features/rooms/domain/rooms_repository.dart';
 import 'package:irodori/features/rooms/presentation/room_cubit.dart';
 import 'package:irodori/l10n/app_localizations.dart';
 import 'package:irodori/shared/confirm_dialog.dart';
-import 'package:irodori/shared/design/game_colors.dart';
+import 'package:irodori/shared/design/page_layout.dart';
+import 'package:irodori/shared/design/player_marker.dart';
 import 'package:irodori/shared/design/tokens.dart';
 import 'package:irodori/shared/load_consumer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -131,17 +132,12 @@ class _RoomPanelState extends State<RoomPanel> {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     final room = view.joined.room;
-    return ListView(
-      padding: const EdgeInsets.all(Spacing.m),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                view.isHost ? l10n.manageRoom : l10n.players,
-                style: text.titleLarge,
-              ),
-            ),
+        SheetHeader(
+          title: view.isHost ? l10n.manageRoom : l10n.players,
+          actions: <Widget>[
             IconButton(
               tooltip: l10n.refresh,
               icon: const Icon(Icons.refresh),
@@ -154,39 +150,59 @@ class _RoomPanelState extends State<RoomPanel> {
             ),
           ],
         ),
-        Card(
-          child: ListTile(
-            title: Text(room.code, style: text.headlineMedium),
-            subtitle: Text(l10n.codeForAccounts),
-            trailing: IconButton(
-              tooltip: l10n.copy,
-              icon: Icon(_copied ? Icons.check : Icons.copy),
-              onPressed: () => unawaited(_copy(room.code)),
+        Expanded(
+          child: EndActionsView(
+            padding: sheetPadding(context),
+            action: OutlinedButton(
+              onPressed: busy ? null : () => unawaited(_leave()),
+              child: Text(l10n.leaveRoom, textAlign: TextAlign.center),
             ),
+            destructive: view.isHost
+                ? TextButton(
+                    style: destructiveStyle(context),
+                    onPressed: busy ? null : () => unawaited(_end()),
+                    child: Text(l10n.endRoom, textAlign: TextAlign.center),
+                  )
+                : null,
+            children: <Widget>[
+              GroupCard(
+                children: <Widget>[
+                  ListTile(
+                    // The code stays on one line, even with large text.
+                    title: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(room.code, style: text.headlineMedium),
+                    ),
+                    subtitle: Text(l10n.codeForAccounts),
+                    trailing: IconButton(
+                      tooltip: l10n.copy,
+                      icon: Icon(_copied ? Icons.check : Icons.copy),
+                      onPressed: () => unawaited(_copy(room.code)),
+                    ),
+                  ),
+                  if (view.isHost)
+                    for (final invite in view.invites)
+                      _invite(invite, busy: busy),
+                ],
+              ),
+              if (view.isHost) ...<Widget>[
+                const SizedBox(height: Spacing.s),
+                FilledButton(
+                  onPressed: busy ? null : () => unawaited(_share()),
+                  child: Text(l10n.shareInvite, textAlign: TextAlign.center),
+                ),
+              ],
+              const SizedBox(height: Spacing.l),
+              if (view.isHost) SectionTitle(l10n.players),
+              GroupCard(
+                children: <Widget>[
+                  for (final member in room.members)
+                    _member(view, member, busy: busy),
+                ],
+              ),
+            ],
           ),
-        ),
-        if (view.isHost) ...<Widget>[
-          for (final invite in view.invites) _invite(invite, busy: busy),
-          const SizedBox(height: Spacing.s),
-          FilledButton(
-            onPressed: busy ? null : () => unawaited(_share()),
-            child: Text(l10n.shareInvite, textAlign: TextAlign.center),
-          ),
-          const SizedBox(height: Spacing.l),
-          Text(l10n.players, style: text.titleMedium),
-        ],
-        for (final member in room.members) _member(view, member, busy: busy),
-        const SizedBox(height: Spacing.l),
-        if (view.isHost) ...<Widget>[
-          OutlinedButton(
-            onPressed: busy ? null : () => unawaited(_end()),
-            child: Text(l10n.endRoom),
-          ),
-          const SizedBox(height: Spacing.s),
-        ],
-        TextButton(
-          onPressed: busy ? null : () => unawaited(_leave()),
-          child: Text(l10n.leaveRoom),
         ),
       ],
     );
@@ -196,7 +212,6 @@ class _RoomPanelState extends State<RoomPanel> {
     final l10n = AppLocalizations.of(context);
     final hours = invite.expiresAt.difference(DateTime.now()).inHours;
     return ListTile(
-      contentPadding: EdgeInsets.zero,
       title: Text(l10n.inviteLink),
       subtitle: Text(
         '${l10n.inviteExpires(hours)} · ${l10n.inviteUses(invite.useCount)}',
@@ -213,13 +228,7 @@ class _RoomPanelState extends State<RoomPanel> {
     final removable =
         view.isHost && !member.isBot && member.id != view.joined.participantId;
     return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: member.isBot
-          ? const Icon(Icons.smart_toy_outlined)
-          : CircleAvatar(
-              radius: Spacing.s,
-              backgroundColor: playerColor(member.colorSlot),
-            ),
+      leading: PlayerMarker(colorSlot: member.colorSlot, isBot: member.isBot),
       title: Text(member.displayName),
       subtitle: member.isHost
           ? Text(l10n.host)

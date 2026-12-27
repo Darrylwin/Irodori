@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show max;
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:irodori/app/settings/locale_cubit.dart';
@@ -6,12 +7,16 @@ import 'package:irodori/features/session/domain/user.dart';
 import 'package:irodori/features/session/presentation/session_bloc.dart';
 import 'package:irodori/l10n/app_localizations.dart';
 import 'package:irodori/shared/confirm_dialog.dart';
+import 'package:irodori/shared/design/page_layout.dart';
 import 'package:irodori/shared/design/tokens.dart';
 import 'package:irodori/shared/display_name.dart';
 import 'package:irodori/shared/failure_message.dart';
 import 'package:material_ui/material_ui.dart';
 
 const String _systemLanguage = 'system';
+
+/// For what is not a list tile: tiles already carry the page margin.
+const EdgeInsets _pageMargin = EdgeInsets.symmetric(horizontal: Spacing.page);
 
 /// Profile, language and account. It lives in the app layer because it joins
 /// the session and the application settings.
@@ -23,7 +28,6 @@ class SettingsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
     final session = context.watch<SessionBloc>().state;
     final locale = context.watch<LocaleCubit>().state;
     final user = session.user;
@@ -40,70 +44,60 @@ class SettingsTab extends StatelessWidget {
           );
         }
       },
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(Spacing.l),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(l10n.profile, style: text.titleLarge),
-            ListTile(
-              title: Text(l10n.displayNameLabel),
-              subtitle: Text(user?.displayName ?? ''),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: busy
-                  ? null
-                  : () => unawaited(_rename(context, user?.displayName ?? '')),
-            ),
-            if (email != null)
-              ListTile(title: Text(l10n.emailLabel), subtitle: Text(email)),
-            if (guest)
-              ListTile(
-                title: Text(l10n.createAccount),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: busy ? null : onCreateAccount,
-              ),
-            const SizedBox(height: Spacing.l),
-            Text(l10n.application, style: text.titleLarge),
-            ListTile(
-              title: Text(l10n.language),
-              subtitle: Text(switch (locale?.languageCode) {
-                'fr' => l10n.languageFrench,
-                'en' => l10n.languageEnglish,
-                _ => l10n.languageSystem,
-              }),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => unawaited(
-                _chooseLanguage(
-                  context,
-                  locale?.languageCode ?? _systemLanguage,
-                ),
-              ),
-            ),
-            ListTile(
-              title: Text(l10n.licenses),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => showLicensePage(
-                context: context,
-                applicationName: l10n.appName,
-              ),
-            ),
-            const SizedBox(height: Spacing.l),
-            OutlinedButton(
-              onPressed: busy
-                  ? null
-                  : () => unawaited(_signOut(context, guest: guest)),
-              child: Text(l10n.signOut),
-            ),
-            const SizedBox(height: Spacing.s),
-            TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
-              ),
-              onPressed: busy ? null : () => unawaited(_delete(context)),
-              child: Text(l10n.deleteAccount),
-            ),
-          ],
+      child: EndActionsView(
+        padding: const EdgeInsets.symmetric(vertical: Spacing.page),
+        action: OutlinedButton(
+          onPressed: busy
+              ? null
+              : () => unawaited(_signOut(context, guest: guest)),
+          child: Text(l10n.signOut),
         ),
+        destructive: TextButton(
+          style: destructiveStyle(context),
+          onPressed: busy ? null : () => unawaited(_delete(context)),
+          child: Text(l10n.deleteAccount, textAlign: TextAlign.center),
+        ),
+        children: <Widget>[
+          Padding(padding: _pageMargin, child: SectionTitle(l10n.profile)),
+          ListTile(
+            title: Text(l10n.displayNameLabel),
+            subtitle: Text(user?.displayName ?? ''),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: busy
+                ? null
+                : () => unawaited(_rename(context, user?.displayName ?? '')),
+          ),
+          if (email != null)
+            ListTile(title: Text(l10n.emailLabel), subtitle: Text(email)),
+          if (guest)
+            ListTile(
+              title: Text(l10n.createAccount),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: busy ? null : onCreateAccount,
+            ),
+          const SizedBox(height: Spacing.l),
+          Padding(padding: _pageMargin, child: SectionTitle(l10n.application)),
+          ListTile(
+            title: Text(l10n.language),
+            subtitle: Text(switch (locale?.languageCode) {
+              'fr' => l10n.languageFrench,
+              'en' => l10n.languageEnglish,
+              _ => l10n.languageSystem,
+            }),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => unawaited(
+              _chooseLanguage(context, locale?.languageCode ?? _systemLanguage),
+            ),
+          ),
+          ListTile(
+            title: Text(l10n.licenses),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => showLicensePage(
+              context: context,
+              applicationName: l10n.appName,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -215,13 +209,17 @@ class _NameSheetState extends State<_NameSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    // The keyboard when it is open, the system bar otherwise.
+    final bottom = max(
+      MediaQuery.viewInsetsOf(context).bottom,
+      MediaQuery.viewPaddingOf(context).bottom,
+    );
     return SingleChildScrollView(
-      // Stays above the keyboard.
       padding: EdgeInsets.fromLTRB(
-        Spacing.l,
+        Spacing.page,
         0,
-        Spacing.l,
-        Spacing.l + MediaQuery.viewInsetsOf(context).bottom,
+        Spacing.page,
+        Spacing.page + bottom,
       ),
       child: Form(
         key: _form,

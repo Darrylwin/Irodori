@@ -9,8 +9,9 @@ import 'package:irodori/features/rooms/domain/room.dart';
 import 'package:irodori/features/rooms/domain/room_result.dart';
 import 'package:irodori/features/rooms/domain/rooms_repository.dart';
 import 'package:irodori/l10n/app_localizations.dart';
-import 'package:irodori/shared/design/game_colors.dart';
+import 'package:irodori/shared/design/page_layout.dart';
 import 'package:irodori/shared/design/pixel_image.dart';
+import 'package:irodori/shared/design/player_marker.dart';
 import 'package:irodori/shared/design/tokens.dart';
 import 'package:irodori/shared/load_consumer.dart';
 import 'package:irodori/shared/load_cubit.dart';
@@ -67,11 +68,35 @@ class _ResultScreenState extends State<ResultScreen> {
 
   Widget _content(_ResultView view, {required bool busy}) {
     final l10n = AppLocalizations.of(context);
+    return Column(
+      children: <Widget>[
+        Expanded(child: _summary(view, busy: busy)),
+        BottomActions(
+          children: <Widget>[
+            if (view.result.journalAvailable)
+              OutlinedButton(
+                onPressed: () => unawaited(
+                  context.push<void>(RoutePaths.timelapse(widget.roomId)),
+                ),
+                child: Text(l10n.watchTimelapse, textAlign: TextAlign.center),
+              ),
+            FilledButton(
+              onPressed: () => context.go(RoutePaths.home),
+              child: Text(l10n.backHome, textAlign: TextAlign.center),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _summary(_ResultView view, {required bool busy}) {
+    final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     final (:result, :puzzle) = view;
     final stats = result.stats;
     return ListView(
-      padding: const EdgeInsets.all(Spacing.l),
+      padding: const EdgeInsets.all(Spacing.page),
       children: <Widget>[
         Text(
           result.status == RoomStatus.completed
@@ -112,42 +137,27 @@ class _ResultScreenState extends State<ResultScreen> {
             child: Text(l10n.refresh),
           ),
         ] else
-          for (final player in [
-            ...stats,
-          ]..sort((a, b) => b.cellsPainted.compareTo(a.cellsPainted)))
-            _player(player),
-        const SizedBox(height: Spacing.l),
-        if (result.journalAvailable) ...<Widget>[
-          OutlinedButton(
-            onPressed: () => unawaited(
-              context.push<void>(RoutePaths.timelapse(widget.roomId)),
-            ),
-            child: Text(l10n.watchTimelapse),
+          GroupCard(
+            children: <Widget>[
+              for (final player in [
+                ...stats,
+              ]..sort((a, b) => b.cellsPainted.compareTo(a.cellsPainted)))
+                _player(player),
+            ],
           ),
-          const SizedBox(height: Spacing.s),
-        ],
-        FilledButton(
-          onPressed: () => context.go(RoutePaths.home),
-          child: Text(l10n.backHome),
-        ),
       ],
     );
   }
 
   Widget _player(PlayerStats player) {
     final l10n = AppLocalizations.of(context);
-    final color = playerColor(player.colorSlot);
-    return Card(
-      child: ListTile(
-        leading: player.isBot
-            ? const Icon(Icons.smart_toy_outlined)
-            : CircleAvatar(radius: Spacing.s, backgroundColor: color),
-        title: Text(player.displayName),
-        trailing: Text(
-          '${player.cellsPainted}',
-          semanticsLabel: l10n.paintedCells(player.cellsPainted),
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
+    return ListTile(
+      leading: PlayerMarker(colorSlot: player.colorSlot, isBot: player.isBot),
+      title: Text(player.displayName),
+      trailing: Text(
+        '${player.cellsPainted}',
+        semanticsLabel: l10n.paintedCells(player.cellsPainted),
+        style: Theme.of(context).textTheme.titleMedium,
       ),
     );
   }

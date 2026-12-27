@@ -12,7 +12,9 @@ import 'package:irodori/features/rooms/presentation/rooms_list.dart';
 import 'package:irodori/features/session/domain/user.dart';
 import 'package:irodori/features/session/presentation/session_bloc.dart';
 import 'package:irodori/l10n/app_localizations.dart';
+import 'package:irodori/shared/design/page_layout.dart';
 import 'package:irodori/shared/design/pixel_image.dart';
+import 'package:irodori/shared/design/state_message.dart';
 import 'package:irodori/shared/design/tokens.dart';
 import 'package:irodori/shared/failure_message.dart';
 import 'package:irodori/shared/load_consumer.dart';
@@ -133,13 +135,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     return ListView(
-      padding: const EdgeInsets.all(Spacing.l),
+      padding: const EdgeInsets.all(Spacing.page),
       children: <Widget>[
         Text(l10n.greeting(name), style: text.headlineMedium),
         const SizedBox(height: Spacing.l),
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(Spacing.m),
+            padding: const EdgeInsets.all(Spacing.page),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: Spacing.s,
@@ -154,12 +156,11 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
-        const SizedBox(height: Spacing.m),
         BlocBuilder<MyRoomsCubit, LoadState<RoomPage>>(
           bloc: _active,
           builder: (context, state) => _ongoing(state, puzzles),
         ),
-        const SizedBox(height: Spacing.m),
+        const SizedBox(height: Spacing.l),
         OutlinedButton(
           onPressed: () => unawaited(
             _open(guest ? RoutePaths.registerThenJoin : RoutePaths.join),
@@ -173,40 +174,38 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Brings its own top space, so that nothing is left when there is no game.
   Widget _ongoing(LoadState<RoomPage> state, _Puzzles puzzles) {
     final l10n = AppLocalizations.of(context);
     final page = state.data;
     final failure = state.failure;
-    if (page == null) {
-      if (failure == null) {
-        return const Center(child: CircularProgressIndicator());
-      }
-      return Column(
-        children: <Widget>[
-          Text(failureMessage(l10n, failure), textAlign: TextAlign.center),
-          TextButton(
-            onPressed: () => unawaited(_active.load()),
-            child: Text(l10n.retry),
-          ),
-        ],
-      );
-    }
-    final room = page.items.firstOrNull;
-    if (room == null) {
+    final room = page?.items.firstOrNull;
+    if (page != null && room == null) {
       return const SizedBox.shrink();
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: Spacing.s,
-      children: <Widget>[
-        Text(l10n.ongoingGame, style: Theme.of(context).textTheme.titleMedium),
-        RoomTile(
-          room: room,
-          thumbnail: _thumbnail(puzzles[room.puzzleId]),
-          actionLabel: l10n.resume,
-          onTap: () => unawaited(_open(RoutePaths.room(room.id))),
-        ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.only(top: Spacing.l),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          if (room != null) ...<Widget>[
+            SectionTitle(l10n.ongoingGame),
+            RoomTile(
+              room: room,
+              thumbnail: _thumbnail(puzzles[room.puzzleId]),
+              actionLabel: l10n.resume,
+              onTap: () => unawaited(_open(RoutePaths.room(room.id))),
+            ),
+          ] else if (failure != null) ...<Widget>[
+            Text(failureMessage(l10n, failure), textAlign: TextAlign.center),
+            TextButton(
+              onPressed: () => unawaited(_active.load()),
+              child: Text(l10n.retry),
+            ),
+          ] else
+            const Center(child: CircularProgressIndicator()),
+        ],
+      ),
     );
   }
 
@@ -242,39 +241,57 @@ class _HomeScreenState extends State<HomeScreen> {
       onRetry: () => unawaited(cubit.load()),
       builder: (context, page, {required busy}) => RefreshIndicator(
         onRefresh: cubit.load,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(Spacing.m),
-          children: <Widget>[
-            if (page.items.isEmpty)
-              Text(l10n.noRooms, textAlign: TextAlign.center),
-            for (final room in page.items)
-              RoomTile(
-                room: room,
-                thumbnail: _thumbnail(puzzles[room.puzzleId]),
-                onTap: () => unawaited(
-                  _open(
-                    cubit.closed
-                        ? RoutePaths.result(room.id)
-                        : RoutePaths.room(room.id),
+        child: page.items.isEmpty
+            ? CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: <Widget>[
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: StateMessage(
+                      icon: Icons.grid_view,
+                      message: cubit.closed
+                          ? l10n.noRooms
+                          : '${l10n.noRooms}\n\n${l10n.finishedRoomsHint}',
+                    ),
                   ),
-                ),
+                ],
+              )
+            : ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(Spacing.page),
+                children: <Widget>[
+                  for (final room in page.items)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: Spacing.s),
+                      child: RoomTile(
+                        room: room,
+                        thumbnail: _thumbnail(puzzles[room.puzzleId]),
+                        onTap: () => unawaited(
+                          _open(
+                            cubit.closed
+                                ? RoutePaths.result(room.id)
+                                : RoutePaths.room(room.id),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (page.nextCursor != null)
+                    TextButton(
+                      onPressed: busy
+                          ? null
+                          : () => unawaited(cubit.loadMore()),
+                      child: Text(l10n.loadMore),
+                    ),
+                  if (!cubit.closed) ...<Widget>[
+                    const SizedBox(height: Spacing.s),
+                    Text(
+                      l10n.finishedRoomsHint,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ],
               ),
-            if (page.nextCursor != null)
-              TextButton(
-                onPressed: busy ? null : () => unawaited(cubit.loadMore()),
-                child: Text(l10n.loadMore),
-              ),
-            if (!cubit.closed) ...<Widget>[
-              const SizedBox(height: Spacing.m),
-              Text(
-                l10n.finishedRoomsHint,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }
