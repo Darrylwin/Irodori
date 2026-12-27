@@ -25,6 +25,16 @@ jobs:
       - run: flutter analyze --fatal-infos
       - run: flutter test
 
+  # Nobody owns a Mac: this is the only proof that the iOS project compiles.
+  ios:
+    name: iOS build, unsigned
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-flutter
+      - run: flutter build ios --release --no-codesign --dart-define=API_BASE_URL=https://api.example.test
+
   apk:
     name: Release APK
     if: inputs.release

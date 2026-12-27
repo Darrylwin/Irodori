@@ -118,6 +118,7 @@ const centered = (side, colors, options) =>
   cells((108 - side) / 2, (108 - side) / 2, side, colors, options);
 
 write(`${out}/icon.png`, png(icon(LIGHT, 24), 1024));
+write(`${out}/icon_ios.png`, png(icon(LIGHT, 0), 1024));
 write(`${out}/icon_foreground.png`, png(centered(46, LIGHT), 1024));
 write(`${out}/icon_monochrome.png`, png(centered(46, MONO, { filledOnly: true }), 1024));
 write(`${out}/splash.png`, png(centered(108, LIGHT), 512));

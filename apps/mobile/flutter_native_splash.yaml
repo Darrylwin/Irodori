@@ -8,5 +8,5 @@ flutter_native_splash:
     color_dark: "#1F1B16"
     image: assets/brand/splash_android12.png
     image_dark: assets/brand/splash_android12_dark.png
-  ios: false
+  ios: true
   web: false

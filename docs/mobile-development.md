@@ -22,8 +22,13 @@ Démarrer le serveur (`docker compose up --build`), puis `just mobile-run` (ému
 
 ## Logo
 
-`just mobile-logo` régénère les images, l'icône et l'écran de lancement. Les ressources Android
-produites sont commitées.
+`just mobile-logo` régénère les images, les icônes et les écrans de lancement d'Android et d'iOS.
+Les ressources produites sont commitées.
+
+## iOS
+
+La CI compile le projet sans signature (`flutter build ios --no-codesign`). L'application n'a
+jamais été essayée sur un iPhone. Décisions : [ADR 032](decisions/032-plateformes-mobiles.md).
 
 ## Release
 
@@ -54,7 +59,7 @@ git tag mobile-v0.1.0
 git push origin mobile-v0.1.0
 ```
 
-Un APK de release refuse le trafic HTTP en clair : le serveur doit être en https.
+Une version release refuse de démarrer si l'adresse du serveur n'est pas en https.
 
 `just mobile-apk <url>` construit un APK en local, pour vérification. Sans
 `android/key.properties`, il est signé avec la clé de debug : il ne doit pas être distribué.
