@@ -5,7 +5,7 @@ import { displayNameSchema } from './auth.schemas.js';
 export const ROOM_CODE_PATTERN = /^[0-9A-HJKMNP-TV-Z]{6}$/;
 export const MAX_ROOM_PLAYERS = 5;
 
-// ASSUMPTION: bounds that the specification does not give (invite uses, page sizes).
+// ASSUMPTION: bounds chosen for invite uses and page sizes.
 const MAX_INVITE_USES = 1000;
 const MAX_PAGE_SIZE = 50;
 export const MAX_TIMELAPSE_EVENTS = 2_000;
