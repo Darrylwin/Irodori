@@ -1,0 +1,49 @@
+name: Release API
+
+on:
+  push:
+    tags: [ 'api-v*' ]
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  images:
+    name: Docker images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check the version
+        run: |
+          version=$(jq -r .version apps/api/package.json)
+          if [ "$GITHUB_REF_NAME" != "api-v$version" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match version $version of package.json"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "PREFIX=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        run: |
+          for image in irodori-api:runtime irodori-api-tools:tools; do
+            name="$PREFIX/${image%:*}:$VERSION"
+            docker build --target "${image#*:}" \
+              --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              --tag "$name" apps/api
+            docker push "$name"
+          done
+      - name: Publish the release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          previous=$(git tag --list 'api-v*' --sort=-v:refname | sed -n 2p)
+          gh release create "$GITHUB_REF_NAME" --title "API $VERSION" \
+            --generate-notes --verify-tag ${previous:+--notes-start-tag "$previous"}

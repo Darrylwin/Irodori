@@ -35,9 +35,7 @@ services:
 
   # Applies the migrations and seeds the catalogue before the API starts.
   migrate:
-    build:
-      context: ../apps/api
-      target: tools
+    image: ${IMAGE_PREFIX:?set IMAGE_PREFIX in production.env}/irodori-api-tools:${API_VERSION:?set API_VERSION in production.env}
     environment:
       DATABASE_URL: postgresql://irodori:${POSTGRES_PASSWORD}@postgres:5432/irodori
     depends_on:
@@ -45,9 +43,7 @@ services:
         condition: service_healthy
 
   api:
-    build:
-      context: ../apps/api
-      target: runtime
+    image: ${IMAGE_PREFIX:?set IMAGE_PREFIX in production.env}/irodori-api:${API_VERSION:?set API_VERSION in production.env}
     restart: unless-stopped
     environment:
       NODE_ENV: production
