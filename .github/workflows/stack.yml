@@ -14,7 +14,8 @@ jobs:
       - run: docker compose build
       - run: >-
           JWT_SECRET=ci-secret-of-at-least-32-characters-long APP_DOMAIN=ci.example.test
-          POSTGRES_PASSWORD=ci docker compose --env-file /dev/null -f deploy/compose.prod.yml config --quiet
+          POSTGRES_PASSWORD=ci IMAGE_PREFIX=ghcr.io/ci API_VERSION=0.0.0
+          docker compose --env-file /dev/null -f deploy/compose.prod.yml config --quiet
 
   load-smoke:
     name: Load smoke test (correctness only)

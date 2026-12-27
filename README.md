@@ -10,18 +10,6 @@ Le projet est aussi une démonstration technique : synchronisation temps réel a
 autoritaire, journal d'événements, reprise après coupure, tests sérieux, décisions d'architecture
 documentées.
 
-## Aperçu
-
-| Accueil                                  | Choix du puzzle                                  | Partie                                 |
-|------------------------------------------|--------------------------------------------------|----------------------------------------|
-| ![Accueil](docs/screenshots/accueil.png) | ![Choix du puzzle](docs/screenshots/puzzles.png) | ![Partie](docs/screenshots/partie.png) |
-
-| Invitation                                     | Administration de la salle                    | Résultat                                   |
-|------------------------------------------------|-----------------------------------------------|--------------------------------------------|
-| ![Invitation](docs/screenshots/invitation.png) | ![Administration](docs/screenshots/salle.png) | ![Résultat](docs/screenshots/resultat.png) |
-
-Captures prises sur l'émulateur Android.
-
 ## Architecture
 
 ```
@@ -148,15 +136,31 @@ vérification de correction échoue, ou si un objectif de latence n'est pas tenu
 
 Mesures publiées : [docs/load-test.md](docs/load-test.md).
 
-## Déploiement
+## Versions et déploiement
 
-Un VPS Linux avec Docker Compose et Caddy (ADR 024) :
+L'application et le serveur sont publiés séparément, par les tags `mobile-vX.Y.Z` et `api-vX.Y.Z`
+([ADR 031](docs/decisions/031-strategie-de-release.md)).
+
+Publier le serveur, depuis `main` à jour, après avoir fusionné la nouvelle version
+(`npm --prefix apps/api version X.Y.Z --no-git-tag-version`) :
 
 ```
+git tag api-vX.Y.Z
+git push origin api-vX.Y.Z
+```
+
+Déployer sur un VPS Linux avec Docker Compose et Caddy (ADR 024), depuis un clone du dépôt, une
+fois les images publiées :
+
+```
+git pull
 cd deploy
-cp production.env.example production.env   # renseigner APP_DOMAIN et les secrets
-docker compose --env-file production.env -f compose.prod.yml up -d --build
+cp production.env.example production.env   # la première fois seulement, à remplir
+sh deploy.sh
 ```
+
+`deploy.sh` déploie la version déclarée dans `apps/api/package.json`. Pour revenir à une version
+précédente : `git checkout api-vX.Y.Z`, puis `sh deploy.sh`. Les migrations ne sont pas annulées.
 
 Caddy obtient le certificat TLS de `APP_DOMAIN` (le DNS doit déjà pointer vers la machine). Les
 sauvegardes quotidiennes sont faites par `deploy/backup.sh` et doivent être copiées hors de la

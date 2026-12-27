@@ -34,10 +34,9 @@ services:
       retries: 10
 
   # Applies the migrations and seeds the catalogue before the API starts.
+  # The image variables are set by deploy.sh.
   migrate:
-    build:
-      context: ../apps/api
-      target: tools
+    image: ${IMAGE_PREFIX:-unset}/irodori-api-tools:${API_VERSION:-unset}
     environment:
       DATABASE_URL: postgresql://irodori:${POSTGRES_PASSWORD}@postgres:5432/irodori
     depends_on:
@@ -45,9 +44,7 @@ services:
         condition: service_healthy
 
   api:
-    build:
-      context: ../apps/api
-      target: runtime
+    image: ${IMAGE_PREFIX:-unset}/irodori-api:${API_VERSION:-unset}
     restart: unless-stopped
     environment:
       NODE_ENV: production
