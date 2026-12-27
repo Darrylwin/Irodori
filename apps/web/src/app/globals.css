@@ -1,26 +1,64 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
+/* Colors of the application (apps/mobile/lib/shared/design/tokens.dart). */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  color-scheme: light;
+  --background: #fbf7f0;
+  --surface: #ffffff;
+  --ink: #1f1b16;
+  --muted: #6b6358;
+  --accent: #c8401f;
+  --on-accent: #ffffff;
+  --link: #c8401f;
+  --empty-cell: #efe7da;
+  --border: #e3d9c7;
+  --field-border: #8c8272;
+  --ochre: #e9a23b;
+  --teal: #1f8a7a;
+  --blue: #2f5da8;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    color-scheme: dark;
+    --background: #1f1b16;
+    --surface: #2a251f;
+    --ink: #fbf7f0;
+    --muted: #bfb6a8;
+    --link: #f2795a;
+    --empty-cell: #3a342c;
+    --border: #453e34;
+    --blue: #3f74d0;
   }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-link: var(--link);
+  --color-empty-cell: var(--empty-cell);
+  --color-border: var(--border);
+  --color-field-border: var(--field-border);
+  --color-ochre: var(--ochre);
+  --color-teal: var(--teal);
+  --color-blue: var(--blue);
+  --radius-control: 1rem;
+  --radius-card: 1.25rem;
+  --radius-sheet: 1.75rem;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), system-ui, sans-serif;
 }
 
 body {
   background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
 }
