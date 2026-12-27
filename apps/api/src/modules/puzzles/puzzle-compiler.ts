@@ -31,7 +31,7 @@ export interface CompiledPuzzle {
 }
 
 /**
- * SHA-256 of "{width}x{height}|{n:HEX,...sorted by n}|{grid}" (specification 6.3).
+ * SHA-256 of "{width}x{height}|{n:HEX,...sorted by n}|{grid}".
  * ASSUMPTION: HEX is written as stored, with its leading "#".
  * Only the playable content is hashed: metadata is not part of the identity.
  */

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-// ASSUMPTION: "letters and digits" of the specification (5.1) is read as any
-// Unicode letter or digit, so that names such as "Zoé" or "日本語" are valid.
+// ASSUMPTION: "letters and digits" means any Unicode letter or digit, so that
+// names such as "Zoé" or "日本語" are valid.
 export const displayNameSchema = z
   .string()
   .trim()
@@ -15,8 +15,8 @@ export const emailSchema = z
   .toLowerCase()
   .pipe(z.email().max(254));
 
-// ASSUMPTION: the upper bound (128) is not in the specification. It keeps an
-// attacker from sending megabytes of password to argon2.
+// ASSUMPTION: an upper bound of 128 keeps an attacker from sending megabytes
+// of password to argon2.
 export const newPasswordSchema = z.string().min(10).max(128);
 
 export const guestBodySchema = z.strictObject({
