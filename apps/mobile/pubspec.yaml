@@ -23,6 +23,7 @@ dependencies:
   intl: any
   json_annotation: ^4.12.0
   material_ui: ^1.1.0
+  sentry_flutter: ^10.9.0
   share_plus: ^13.3.1
   socket_io_client: ^3.1.6
   uuid: ^4.7.0
@@ -39,6 +40,7 @@ dev_dependencies:
   freezed: ^4.0.3
   json_serializable: ^6.15.2
   mocktail: ^1.0.5
+  sentry_dart_plugin: ^3.4.0
 
 flutter:
   uses-material-design: true
@@ -53,3 +55,10 @@ flutter:
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter.ttf
+
+# Symbol upload. The token comes from SENTRY_AUTH_TOKEN, never from a file.
+sentry:
+  org: darcode
+  project: irodori
+  symbols_path: build/symbols
+  dart_symbol_map_path: build/app/obfuscation.map.json

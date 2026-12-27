@@ -10,6 +10,18 @@ Le projet est aussi une démonstration technique : synchronisation temps réel a
 autoritaire, journal d'événements, reprise après coupure, tests sérieux, décisions d'architecture
 documentées.
 
+## Aperçu
+
+| Accueil                                  | Choix du puzzle                                  | Partie                                 |
+|------------------------------------------|--------------------------------------------------|----------------------------------------|
+| ![Accueil](docs/screenshots/accueil.png) | ![Choix du puzzle](docs/screenshots/puzzles.png) | ![Partie](docs/screenshots/partie.png) |
+
+| Invitation                                     | Administration de la salle                    | Résultat                                   |
+|------------------------------------------------|-----------------------------------------------|--------------------------------------------|
+| ![Invitation](docs/screenshots/invitation.png) | ![Administration](docs/screenshots/salle.png) | ![Résultat](docs/screenshots/resultat.png) |
+
+Captures prises sur l'émulateur Android.
+
 ## Architecture
 
 ```
@@ -81,7 +93,7 @@ just mobile-run
 ```
 
 L'adresse du serveur (`API_BASE_URL`) est obligatoire et compilée dans l'application. Appareil
-physique, configurations VS Code, logo et release :
+physique, logo, release signée et rapports de crash :
 [docs/mobile-development.md](docs/mobile-development.md).
 
 ## Tests et qualité
@@ -102,7 +114,8 @@ just mobile-check
 Les tests d'intégration et de bout en bout utilisent un vrai Redis (base logique 15) et des
 conteneurs PostgreSQL jetables sur lesquels les vraies migrations sont appliquées. Les propriétés
 du moteur (`fast-check`) ont une graine fixe : `PROP_SEED` et `PROP_RUNS` permettent d'explorer
-davantage. La CI (`.github/workflows/ci.yml`) vérifie aussi que l'APK de release se construit.
+davantage. La CI (`.github/workflows/ci.yml`) vérifie aussi, après fusion, que l'APK de release se
+construit.
 
 Après toute modification d'une route ou d'un schéma de réponse : `just api-openapi`, puis commiter
 `contracts/openapi.json` (un test échoue s'il est périmé).
@@ -158,6 +171,7 @@ machine. L'API écrit une ligne de métriques par minute dans ses journaux.
 - Aucun mode hors-ligne.
 - Aucune vérification d'e-mail ni réinitialisation de mot de passe.
 - Pas de téléversement d'images par les utilisateurs.
+- Les rapports de crash de l'application passent par un service tiers (ADR 030).
 
 ## Contribuer et sécurité
 

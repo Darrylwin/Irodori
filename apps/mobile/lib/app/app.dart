@@ -89,6 +89,7 @@ class _AppState extends State<App> {
         child: BlocBuilder<LocaleCubit, Locale?>(
           bloc: _locale,
           builder: (context, locale) => MaterialApp.router(
+            debugShowCheckedModeBanner: false,
             locale: locale,
             onGenerateTitle: (BuildContext context) =>
                 AppLocalizations.of(context).appName,
