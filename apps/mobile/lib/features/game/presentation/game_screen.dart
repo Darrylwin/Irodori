@@ -191,7 +191,8 @@ class _GameScreenState extends State<GameScreen> {
         ),
         Expanded(
           child: Semantics(
-            image: true,
+            container: true,
+            explicitChildNodes: true,
             label: l10n.progress(percent),
             child: GridCanvas(
               puzzle: puzzle,
@@ -200,6 +201,16 @@ class _GameScreenState extends State<GameScreen> {
                 for (final member in state.members)
                   member.id: playerColor(member.colorSlot),
               },
+              describeCell: (x, y, target, painted) => l10n.cellLabel(
+                y + 1,
+                x + 1,
+                target,
+                painted == 0
+                    ? l10n.cellEmpty
+                    : painted == target
+                    ? l10n.cellCorrect
+                    : l10n.cellWrong(painted),
+              ),
               onStrokeStart: _game.beginStroke,
               onCell: _game.paintCell,
               onStrokeEnd: _game.endStroke,
@@ -218,13 +229,14 @@ class _GameScreenState extends State<GameScreen> {
 
   Widget _player(Participant member, {required bool here}) {
     final color = playerColor(member.colorSlot);
+    final l10n = AppLocalizations.of(context);
     return Chip(
       // Presence is told by the shape, not by the color.
       avatar: member.isBot
           ? const Icon(Icons.smart_toy_outlined)
           : here
           ? CircleAvatar(backgroundColor: color)
-          : Icon(Icons.cloud_off, color: color),
+          : Icon(Icons.cloud_off, color: color, semanticLabel: l10n.playerAway),
       label: Text(member.displayName),
     );
   }
