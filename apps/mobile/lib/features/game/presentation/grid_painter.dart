@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/semantics.dart';
 import 'package:irodori/features/catalog/domain/puzzle.dart';
 import 'package:irodori/features/game/presentation/grid_controller.dart';
 import 'package:irodori/features/game/presentation/grid_viewport.dart';
@@ -9,7 +10,15 @@ import 'package:material_ui/material_ui.dart';
 
 const double _minNumberCell = 12;
 
-/// Draws the visible cells only.
+/// Says a cell aloud. [painted] is zero when the cell is empty.
+typedef CellDescription = String Function(
+  int x,
+  int y,
+  int target,
+  int painted,
+);
+
+/// Draws the visible cells only, and exposes them to screen readers.
 class GridPainter extends CustomPainter {
   GridPainter({
     required this.puzzle,
@@ -17,6 +26,8 @@ class GridPainter extends CustomPainter {
     required this.controller,
     required this.cursorColors,
     required this.colors,
+    this.describeCell,
+    this.onCellTap,
   }) : super(repaint: controller);
 
   final Puzzle puzzle;
@@ -24,6 +35,25 @@ class GridPainter extends CustomPainter {
   final GridController controller;
   final Map<String, Color> cursorColors;
   final IrodoriColors colors;
+  final CellDescription? describeCell;
+  final void Function(int x, int y)? onCellTap;
+
+  /// Paintable cells inside a view of the given size.
+  Iterable<(int, int)> _visibleCells(Size size) sync* {
+    final side = viewport.cell;
+    final origin = viewport.origin;
+    final firstX = max(0, (-origin.dx / side).floor());
+    final firstY = max(0, (-origin.dy / side).floor());
+    final endX = min(puzzle.width, ((size.width - origin.dx) / side).ceil());
+    final endY = min(puzzle.height, ((size.height - origin.dy) / side).ceil());
+    for (var y = firstY; y < endY; y++) {
+      for (var x = firstX; x < endX; x++) {
+        if (puzzle.target[y * puzzle.width + x] != 0) {
+          yield (x, y);
+        }
+      }
+    }
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -32,7 +62,6 @@ class GridPainter extends CustomPainter {
       return;
     }
     final side = viewport.cell;
-    final origin = viewport.origin;
     final palette = <int, Color>{
       for (final color in puzzle.palette)
         color.number: Color(0xFF000000 | color.rgb),
@@ -43,42 +72,32 @@ class GridPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..color = colors.border;
 
-    final firstX = max(0, (-origin.dx / side).floor());
-    final firstY = max(0, (-origin.dy / side).floor());
-    final endX = min(puzzle.width, ((size.width - origin.dx) / side).ceil());
-    final endY = min(puzzle.height, ((size.height - origin.dy) / side).ceil());
-
-    for (var y = firstY; y < endY; y++) {
-      for (var x = firstX; x < endX; x++) {
-        final index = y * puzzle.width + x;
-        final target = puzzle.target[index];
-        if (target == 0) {
-          continue;
-        }
-        final rect = _rect(x, y);
-        final color = palette[cells[index]] ?? colors.emptyCell;
-        canvas
-          ..drawRect(rect, fill..color = color)
-          ..drawRect(rect, border);
-        if (side < _minNumberCell || cells[index] == target) {
-          continue;
-        }
-        final ink = readableOn(color);
-        final number = numbers.putIfAbsent(
-          (target, ink),
-          () => TextPainter(
-            text: TextSpan(
-              text: '$target',
-              style: TextStyle(color: ink, fontSize: side * 0.45),
-            ),
-            textDirection: TextDirection.ltr,
-          )..layout(),
-        );
-        number.paint(
-          canvas,
-          rect.center - Offset(number.width / 2, number.height / 2),
-        );
+    for (final (x, y) in _visibleCells(size)) {
+      final index = y * puzzle.width + x;
+      final target = puzzle.target[index];
+      final rect = _rect(x, y);
+      final color = palette[cells[index]] ?? colors.emptyCell;
+      canvas
+        ..drawRect(rect, fill..color = color)
+        ..drawRect(rect, border);
+      if (side < _minNumberCell || cells[index] == target) {
+        continue;
       }
+      final ink = readableOn(color);
+      final number = numbers.putIfAbsent(
+        (target, ink),
+        () => TextPainter(
+          text: TextSpan(
+            text: '$target',
+            style: TextStyle(color: ink, fontSize: side * 0.45),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout(),
+      );
+      number.paint(
+        canvas,
+        rect.center - Offset(number.width / 2, number.height / 2),
+      );
     }
     for (final number in numbers.values) {
       number.dispose();
@@ -94,6 +113,38 @@ class GridPainter extends CustomPainter {
           ..color = cursorColors[cursor.key] ?? colors.ink,
       );
     }
+  }
+
+  @override
+  SemanticsBuilderCallback? get semanticsBuilder {
+    final describe = describeCell;
+    if (describe == null) {
+      return null;
+    }
+    return (size) {
+      final cells = controller.cells;
+      if (cells.length != puzzle.target.length) {
+        return const <CustomPainterSemantics>[];
+      }
+      return <CustomPainterSemantics>[
+        for (final (x, y) in _visibleCells(size))
+          CustomPainterSemantics(
+            key: ValueKey<int>(y * puzzle.width + x),
+            rect: _rect(x, y),
+            properties: SemanticsProperties(
+              label: describe(
+                x,
+                y,
+                puzzle.target[y * puzzle.width + x],
+                cells[y * puzzle.width + x],
+              ),
+              button: true,
+              textDirection: TextDirection.ltr,
+              onTap: () => onCellTap?.call(x, y),
+            ),
+          ),
+      ];
+    };
   }
 
   Rect _rect(int x, int y) {
@@ -112,4 +163,8 @@ class GridPainter extends CustomPainter {
       oldDelegate.puzzle != puzzle ||
       oldDelegate.colors != colors ||
       oldDelegate.cursorColors != cursorColors;
+
+  /// The cells can change while the painter keeps the same settings.
+  @override
+  bool shouldRebuildSemantics(GridPainter oldDelegate) => true;
 }

@@ -20,6 +20,7 @@ class GridCanvas extends StatefulWidget {
     required this.onCell,
     required this.onStrokeEnd,
     this.cursorColors = const <String, Color>{},
+    this.describeCell,
     super.key,
   });
 
@@ -29,6 +30,7 @@ class GridCanvas extends StatefulWidget {
   final void Function(int x, int y) onCell;
   final VoidCallback onStrokeEnd;
   final Map<String, Color> cursorColors;
+  final CellDescription? describeCell;
 
   @override
   State<GridCanvas> createState() => _GridCanvasState();
@@ -58,6 +60,7 @@ class _GridCanvasState extends State<GridCanvas> {
           viewport = viewport.resized(size);
         }
         _viewport = viewport;
+        final shown = viewport;
         return Listener(
           behavior: HitTestBehavior.opaque,
           onPointerDown: _down,
@@ -65,20 +68,33 @@ class _GridCanvasState extends State<GridCanvas> {
           onPointerUp: (event) => _up(event.pointer, tap: true),
           onPointerCancel: (event) => _up(event.pointer, tap: false),
           child: ClipRect(
-            child: CustomPaint(
-              size: size,
-              painter: GridPainter(
-                puzzle: widget.puzzle,
-                viewport: viewport,
-                controller: widget.controller,
-                cursorColors: widget.cursorColors,
-                colors: colors,
+            // A new painter on each change keeps the spoken cells up to date.
+            child: ListenableBuilder(
+              listenable: widget.controller,
+              builder: (context, _) => CustomPaint(
+                size: size,
+                painter: GridPainter(
+                  puzzle: widget.puzzle,
+                  viewport: shown,
+                  controller: widget.controller,
+                  cursorColors: widget.cursorColors,
+                  colors: colors,
+                  describeCell: widget.describeCell,
+                  onCellTap: _tapCell,
+                ),
               ),
             ),
           ),
         );
       },
     );
+  }
+
+  /// A tap made by a screen reader is a whole stroke.
+  void _tapCell(int x, int y) {
+    widget.onStrokeStart();
+    widget.onCell(x, y);
+    widget.onStrokeEnd();
   }
 
   void _down(PointerDownEvent event) {

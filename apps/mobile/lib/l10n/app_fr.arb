@@ -27,6 +27,34 @@
   "save": "Enregistrer",
   "deleteAccount": "Supprimer mon compte",
   "deleteAccountConfirm": "La suppression est définitive. Tes dessins restent dans les parties, sous un nom anonyme.",
+  "cellLabel": "Ligne {row}, colonne {column}, numéro {number}, {status}",
+  "@cellLabel": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      },
+      "column": {
+        "type": "int"
+      },
+      "number": {
+        "type": "int"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "cellEmpty": "vide",
+  "cellCorrect": "juste",
+  "cellWrong": "coloriée en {number}, à corriger",
+  "@cellWrong": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "playerAway": "Absent",
   "playAsGuest": "Jouer en invité",
   "haveAccount": "J'ai un compte",
   "signIn": "Se connecter",
