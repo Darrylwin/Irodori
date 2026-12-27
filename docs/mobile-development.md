@@ -12,7 +12,8 @@ just mobile-install
 just mobile-generate
 ```
 
-Les fichiers `.env` sont compilés dans l'application : n'y mettre aucun secret.
+Les fichiers `.env` servent au développement. Ils sont compilés dans l'application : n'y mettre
+aucun secret.
 
 ## Lancer
 
@@ -26,10 +27,35 @@ produites sont commitées.
 
 ## Release
 
-1. Créer la clé une seule fois, hors du dépôt, et la sauvegarder :
-   `keytool -genkeypair -v -keystore irodori-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias irodori`
-2. Copier `apps/mobile/android/key.properties.example` en `key.properties` et le remplir.
-3. `just mobile-apk https://votre-domaine`
-4. Conserver `apps/mobile/build/symbols` avec la version : il sert à lire les traces d'erreur.
+Le workflow `release.yml` construit l'APK signé, envoie les symboles à Sentry et publie une release
+GitHub.
 
-Sans `key.properties`, l'APK est signé avec la clé de debug : il ne doit pas être distribué.
+Réglages du dépôt (Settings, Secrets and variables, Actions) :
+
+| Nom                         | Type     | Contenu                                  |
+|-----------------------------|----------|------------------------------------------|
+| `API_BASE_URL`              | variable | Adresse https du serveur                 |
+| `SENTRY_DSN`                | secret   | DSN du projet Sentry                     |
+| `SENTRY_AUTH_TOKEN`         | secret   | Jeton d'organisation Sentry              |
+| `ANDROID_KEYSTORE_BASE64`   | secret   | Fichier `.jks` encodé en base64          |
+| `ANDROID_KEYSTORE_PASSWORD` | secret   | Mot de passe de la clé (alias `irodori`) |
+
+La clé est créée une seule fois, hors du dépôt, et sauvegardée. La perdre empêche de mettre à jour
+une application déjà installée.
+
+Publier : augmenter `version` dans `pubspec.yaml`, fusionner, puis depuis `main` :
+
+```
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+Un APK de release refuse le trafic HTTP en clair : le serveur doit être en https.
+
+`just mobile-apk <url>` construit un APK en local, pour vérification. Sans
+`android/key.properties`, il est signé avec la clé de debug : il ne doit pas être distribué.
+
+## Rapports de crash
+
+Sentry n'est actif que si `SENTRY_DSN` est fourni au build. Décision et limites :
+[ADR 030](decisions/030-rapports-de-crash.md).

@@ -5,11 +5,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:irodori/app/observability/app_bloc_observer.dart';
+import 'package:irodori/app/observability/crash_reporting.dart';
 
 /// Initializes the process, then runs the widget built by [builder].
 ///
 /// Every uncaught error ends up in the log: framework errors, asynchronous
-/// errors and errors thrown by blocs.
+/// errors and errors thrown by blocs. It is also reported when crash reporting
+/// is configured.
 Future<void> bootstrap(Widget Function() builder) async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
 
@@ -33,6 +35,7 @@ Future<void> bootstrap(Widget Function() builder) async {
     );
     return true;
   };
+  await startCrashReporting();
 
   Bloc.observer = const AppBlocObserver();
   LicenseRegistry.addLicense(_fontLicenses);
