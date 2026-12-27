@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:irodori/features/session/presentation/session_bloc.dart';
 import 'package:irodori/l10n/app_localizations.dart';
+import 'package:irodori/shared/design/tokens.dart';
 import 'package:irodori/shared/failure_message.dart';
 import 'package:irodori/shared/irodori_logo.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,37 +19,39 @@ class StartupScreen extends StatelessWidget {
         ? state.failure
         : null;
     return Scaffold(
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              const IrodoriLogo(),
-              const SizedBox(height: 16),
-              // The logo already announces the name.
-              ExcludeSemantics(
-                child: Text(
-                  l10n.appName,
-                  style: Theme.of(context).textTheme.displaySmall,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(Spacing.page),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                const IrodoriLogo(),
+                const SizedBox(height: Spacing.m),
+                // The logo already announces the name.
+                ExcludeSemantics(
+                  child: Text(
+                    l10n.appName,
+                    style: Theme.of(context).textTheme.displaySmall,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 24),
-              if (failure == null)
-                const CircularProgressIndicator()
-              else ...<Widget>[
-                Text(
-                  failureMessage(l10n, failure),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () =>
-                      context.read<SessionBloc>().add(const SessionStarted()),
-                  child: Text(l10n.retry),
-                ),
+                const SizedBox(height: Spacing.l),
+                if (failure == null)
+                  const CircularProgressIndicator()
+                else ...<Widget>[
+                  Text(
+                    failureMessage(l10n, failure),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: Spacing.l),
+                  FilledButton(
+                    onPressed: () =>
+                        context.read<SessionBloc>().add(const SessionStarted()),
+                    child: Text(l10n.retry),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

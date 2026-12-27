@@ -6,6 +6,7 @@ import 'package:irodori/features/catalog/domain/puzzle.dart';
 import 'package:irodori/features/results/domain/timelapse_grid.dart';
 import 'package:irodori/features/rooms/domain/rooms_repository.dart';
 import 'package:irodori/l10n/app_localizations.dart';
+import 'package:irodori/shared/design/page_layout.dart';
 import 'package:irodori/shared/design/pixel_image.dart';
 import 'package:irodori/shared/design/state_message.dart';
 import 'package:irodori/shared/design/tokens.dart';
@@ -133,61 +134,75 @@ class _PlayerState extends State<_Player> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
+    return Column(
+      children: <Widget>[
+        Expanded(child: _picture(context)),
+        BottomActions(
+          children: <Widget>[
+            AnimatedBuilder(
+              animation: _clock,
+              builder: (context, _) => Column(
+                spacing: Spacing.s,
+                children: <Widget>[
+                  Slider(
+                    value: _clock.value,
+                    semanticFormatterCallback: _time,
+                    onChanged: (value) => setState(() {
+                      _clock
+                        ..stop()
+                        ..value = value;
+                    }),
+                  ),
+                  Text('${_time(_clock.value)} / ${_time(1)}'),
+                ],
+              ),
+            ),
+            Center(
+              child: IconButton.filled(
+                tooltip: _clock.isAnimating ? l10n.pause : l10n.play,
+                iconSize: Spacing.xl,
+                icon: Icon(_clock.isAnimating ? Icons.pause : Icons.play_arrow),
+                onPressed: _toggle,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _picture(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final puzzle = widget.puzzle;
     final palette = <int, Color>{
       for (final color in puzzle.palette)
         color.number: Color(0xFF000000 | color.rgb),
     };
     return ListView(
-      padding: const EdgeInsets.all(Spacing.l),
+      padding: const EdgeInsets.all(Spacing.page),
       children: <Widget>[
         Text(
           l10n.timelapseTitle(puzzle.title),
           textAlign: TextAlign.center,
-          style: text.titleLarge,
+          style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: Spacing.l),
-        AnimatedBuilder(
-          animation: _clock,
-          builder: (context, _) => Column(
-            children: <Widget>[
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 320),
-                child: Semantics(
-                  image: true,
-                  label: puzzle.title,
-                  child: PixelImage(
-                    width: puzzle.width,
-                    height: puzzle.height,
-                    cells: _grid.at(
-                      (_clock.value * widget.steps.length).floor(),
-                    ),
-                    palette: palette,
-                  ),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 320),
+            child: Semantics(
+              image: true,
+              label: puzzle.title,
+              child: AnimatedBuilder(
+                animation: _clock,
+                builder: (context, _) => PixelImage(
+                  width: puzzle.width,
+                  height: puzzle.height,
+                  cells: _grid.at((_clock.value * widget.steps.length).floor()),
+                  palette: palette,
                 ),
               ),
-              const SizedBox(height: Spacing.l),
-              Slider(
-                value: _clock.value,
-                semanticFormatterCallback: _time,
-                onChanged: (value) => setState(() {
-                  _clock
-                    ..stop()
-                    ..value = value;
-                }),
-              ),
-              Text('${_time(_clock.value)} / ${_time(1)}'),
-            ],
-          ),
-        ),
-        const SizedBox(height: Spacing.m),
-        Center(
-          child: IconButton.filled(
-            tooltip: _clock.isAnimating ? l10n.pause : l10n.play,
-            iconSize: Spacing.xl,
-            icon: Icon(_clock.isAnimating ? Icons.pause : Icons.play_arrow),
-            onPressed: _toggle,
+            ),
           ),
         ),
       ],

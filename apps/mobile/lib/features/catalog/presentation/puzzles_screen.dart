@@ -8,6 +8,7 @@ import 'package:irodori/features/catalog/domain/puzzle.dart';
 import 'package:irodori/features/catalog/presentation/puzzle_card.dart';
 import 'package:irodori/features/rooms/domain/rooms_repository.dart';
 import 'package:irodori/l10n/app_localizations.dart';
+import 'package:irodori/shared/design/page_layout.dart';
 import 'package:irodori/shared/design/state_message.dart';
 import 'package:irodori/shared/design/tokens.dart';
 import 'package:irodori/shared/failure_message.dart';
@@ -75,10 +76,13 @@ class _PuzzlesScreenState extends State<PuzzlesScreen> {
       },
       builder: (context, creation) => Scaffold(
         appBar: AppBar(title: Text(l10n.choosePuzzle)),
-        body: LoadConsumer<LoadCubit<List<Puzzle>>, List<Puzzle>>(
-          bloc: _puzzles,
-          onRetry: () => unawaited(_puzzles.load()),
-          builder: (context, puzzles, {required busy}) => _catalogue(puzzles),
+        body: SafeArea(
+          top: false,
+          child: LoadConsumer<LoadCubit<List<Puzzle>>, List<Puzzle>>(
+            bloc: _puzzles,
+            onRetry: () => unawaited(_puzzles.load()),
+            builder: (context, puzzles, {required busy}) => _catalogue(puzzles),
+          ),
         ),
         bottomNavigationBar: selected == null
             ? null
@@ -89,33 +93,25 @@ class _PuzzlesScreenState extends State<PuzzlesScreen> {
 
   Widget _creationBar(Puzzle puzzle, {required bool busy}) {
     final l10n = AppLocalizations.of(context);
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(Spacing.m),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(
-              l10n.puzzleSummary(puzzle.title, puzzle.paintableCells),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: Spacing.s),
-            FilledButton(
-              onPressed: busy ? null : () => unawaited(_create(puzzle.id)),
-              child: busy
-                  ? SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        semanticsLabel: l10n.createRoom,
-                      ),
-                    )
-                  : Text(l10n.createRoom),
-            ),
-          ],
+    return BottomActions(
+      children: <Widget>[
+        Text(
+          l10n.puzzleSummary(puzzle.title, puzzle.paintableCells),
+          textAlign: TextAlign.center,
         ),
-      ),
+        FilledButton(
+          onPressed: busy ? null : () => unawaited(_create(puzzle.id)),
+          child: busy
+              ? SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    semanticsLabel: l10n.createRoom,
+                  ),
+                )
+              : Text(l10n.createRoom, textAlign: TextAlign.center),
+        ),
+      ],
     );
   }
 
@@ -142,7 +138,7 @@ class _PuzzlesScreenState extends State<PuzzlesScreen> {
     return CustomScrollView(
       slivers: <Widget>[
         SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: Spacing.m),
+          padding: const EdgeInsets.symmetric(horizontal: Spacing.page),
           sliver: SliverToBoxAdapter(
             child: Wrap(
               spacing: Spacing.s,
@@ -167,13 +163,13 @@ class _PuzzlesScreenState extends State<PuzzlesScreen> {
           )
         else
           SliverPadding(
-            padding: const EdgeInsets.all(Spacing.m),
+            padding: const EdgeInsets.all(Spacing.page),
             sliver: SliverGrid.builder(
               gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                 maxCrossAxisExtent: 220,
                 mainAxisExtent: cardHeight,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
+                mainAxisSpacing: Spacing.s,
+                crossAxisSpacing: Spacing.s,
               ),
               itemCount: shown.length,
               itemBuilder: (context, index) {

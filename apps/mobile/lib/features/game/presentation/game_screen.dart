@@ -36,6 +36,10 @@ class _GameScreenState extends State<GameScreen> {
     sessions: context.read<GameSessionFactory>(),
   );
 
+  /// Messages of the board stay over the grid, never over the controls.
+  final GlobalKey<ScaffoldMessengerState> _boardMessenger =
+      GlobalKey<ScaffoldMessengerState>();
+
   @override
   void initState() {
     super.initState();
@@ -66,7 +70,7 @@ class _GameScreenState extends State<GameScreen> {
         }
         final refusal = state.refusal;
         if (refusal != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
+          _boardMessenger.currentState?.showSnackBar(
             SnackBar(content: Text(failureMessage(l10n, refusal))),
           );
         }
@@ -167,12 +171,18 @@ class _GameScreenState extends State<GameScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Spacing.m),
+          padding: const EdgeInsets.fromLTRB(
+            Spacing.page,
+            0,
+            Spacing.page,
+            Spacing.s,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Text('${l10n.room} ${state.roomCode}', style: text.bodySmall),
               Text(l10n.progress(percent), style: text.titleMedium),
+              const SizedBox(height: Spacing.xs),
               ExcludeSemantics(child: LinearProgressIndicator(value: progress)),
             ],
           ),
@@ -180,7 +190,7 @@ class _GameScreenState extends State<GameScreen> {
         // One line: a new player must not change the height of the grid.
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: Spacing.m),
+          padding: const EdgeInsets.symmetric(horizontal: Spacing.page),
           child: Row(
             spacing: Spacing.s,
             children: <Widget>[
@@ -189,31 +199,38 @@ class _GameScreenState extends State<GameScreen> {
             ],
           ),
         ),
+        const SizedBox(height: Spacing.s),
         Expanded(
-          child: Semantics(
-            container: true,
-            explicitChildNodes: true,
-            label: l10n.progress(percent),
-            child: GridCanvas(
-              puzzle: puzzle,
-              controller: _game.grid,
-              cursorColors: <String, Color>{
-                for (final member in state.members)
-                  member.id: playerColor(member.colorSlot),
-              },
-              describeCell: (x, y, target, painted) => l10n.cellLabel(
-                y + 1,
-                x + 1,
-                target,
-                painted == 0
-                    ? l10n.cellEmpty
-                    : painted == target
-                    ? l10n.cellCorrect
-                    : l10n.cellWrong(painted),
+          child: ScaffoldMessenger(
+            key: _boardMessenger,
+            child: Scaffold(
+              backgroundColor: Colors.transparent,
+              body: Semantics(
+                container: true,
+                explicitChildNodes: true,
+                label: l10n.progress(percent),
+                child: GridCanvas(
+                  puzzle: puzzle,
+                  controller: _game.grid,
+                  cursorColors: <String, Color>{
+                    for (final member in state.members)
+                      member.id: playerColor(member.colorSlot),
+                  },
+                  describeCell: (x, y, target, painted) => l10n.cellLabel(
+                    y + 1,
+                    x + 1,
+                    target,
+                    painted == 0
+                        ? l10n.cellEmpty
+                        : painted == target
+                        ? l10n.cellCorrect
+                        : l10n.cellWrong(painted),
+                  ),
+                  onStrokeStart: _game.beginStroke,
+                  onCell: _game.paintCell,
+                  onStrokeEnd: _game.endStroke,
+                ),
               ),
-              onStrokeStart: _game.beginStroke,
-              onCell: _game.paintCell,
-              onStrokeEnd: _game.endStroke,
             ),
           ),
         ),
@@ -246,7 +263,12 @@ class _GameScreenState extends State<GameScreen> {
     final colors = context.colors;
     final synced = link == LinkStatus.synced;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Spacing.m, 0, Spacing.m, Spacing.s),
+      padding: const EdgeInsets.fromLTRB(
+        Spacing.page,
+        0,
+        Spacing.page,
+        Spacing.s,
+      ),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -268,11 +290,14 @@ class _GameScreenState extends State<GameScreen> {
                   size: 18,
                   color: synced ? colors.teal : colors.ochre,
                 ),
-                Text(switch (link) {
-                  LinkStatus.synced => l10n.linkConnected,
-                  LinkStatus.reconnecting => l10n.linkReconnecting,
-                  _ => l10n.linkConnecting,
-                }),
+                // Wraps with large text instead of overflowing.
+                Flexible(
+                  child: Text(switch (link) {
+                    LinkStatus.synced => l10n.linkConnected,
+                    LinkStatus.reconnecting => l10n.linkReconnecting,
+                    _ => l10n.linkConnecting,
+                  }),
+                ),
               ],
             ),
           ),

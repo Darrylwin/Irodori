@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:irodori/core/routing/route_paths.dart';
 import 'package:irodori/features/rooms/domain/rooms_repository.dart';
 import 'package:irodori/l10n/app_localizations.dart';
+import 'package:irodori/shared/design/form_page.dart';
 import 'package:irodori/shared/design/tokens.dart';
 import 'package:irodori/shared/failure_message.dart';
 import 'package:irodori/shared/irodori_logo.dart';
@@ -83,77 +84,67 @@ class _JoinScreenState extends State<JoinScreen> {
                   ),
           ),
           body: SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(Spacing.l),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      const Center(child: IrodoriLogo(size: 72)),
-                      const SizedBox(height: Spacing.m),
-                      Text(
-                        l10n.joinRoomTitle,
-                        textAlign: TextAlign.center,
-                        style: text.headlineMedium,
+            child: FormPage(
+              children: <Widget>[
+                const Center(child: IrodoriLogo(size: 72)),
+                const SizedBox(height: Spacing.m),
+                Text(
+                  l10n.joinRoomTitle,
+                  textAlign: TextAlign.center,
+                  style: text.headlineMedium,
+                ),
+                const SizedBox(height: Spacing.s),
+                Text(l10n.askHostForCode, textAlign: TextAlign.center),
+                const SizedBox(height: Spacing.l),
+                TextField(
+                  controller: _code,
+                  textAlign: TextAlign.center,
+                  style: text.headlineMedium,
+                  autocorrect: false,
+                  textCapitalization: TextCapitalization.characters,
+                  inputFormatters: <TextInputFormatter>[
+                    TextInputFormatter.withFunction(
+                      (_, value) =>
+                          value.copyWith(text: value.text.toUpperCase()),
+                    ),
+                    FilteringTextInputFormatter.allow(_codeCharacters),
+                    LengthLimitingTextInputFormatter(_codeLength),
+                  ],
+                  decoration: InputDecoration(labelText: l10n.roomCode),
+                  onSubmitted: (_) => unawaited(_submit()),
+                ),
+                if (failure != null) ...<Widget>[
+                  const SizedBox(height: Spacing.s),
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      failureMessage(l10n, failure),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
                       ),
-                      const SizedBox(height: Spacing.s),
-                      Text(l10n.askHostForCode, textAlign: TextAlign.center),
-                      const SizedBox(height: Spacing.l),
-                      TextField(
-                        controller: _code,
-                        textAlign: TextAlign.center,
-                        style: text.headlineMedium,
-                        autocorrect: false,
-                        textCapitalization: TextCapitalization.characters,
-                        inputFormatters: <TextInputFormatter>[
-                          TextInputFormatter.withFunction(
-                            (_, value) =>
-                                value.copyWith(text: value.text.toUpperCase()),
-                          ),
-                          FilteringTextInputFormatter.allow(_codeCharacters),
-                          LengthLimitingTextInputFormatter(_codeLength),
-                        ],
-                        decoration: InputDecoration(labelText: l10n.roomCode),
-                        onSubmitted: (_) => unawaited(_submit()),
-                      ),
-                      if (failure != null) ...<Widget>[
-                        const SizedBox(height: Spacing.s),
-                        Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            failureMessage(l10n, failure),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: Spacing.l),
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _code,
+                  builder: (context, value, _) => FilledButton(
+                    onPressed: state.busy || value.text.length != _codeLength
+                        ? null
+                        : () => unawaited(_submit()),
+                    child: state.busy
+                        ? SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              semanticsLabel: l10n.join,
                             ),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: Spacing.l),
-                      ValueListenableBuilder<TextEditingValue>(
-                        valueListenable: _code,
-                        builder: (context, value, _) => FilledButton(
-                          onPressed:
-                              state.busy || value.text.length != _codeLength
-                              ? null
-                              : () => unawaited(_submit()),
-                          child: state.busy
-                              ? SizedBox.square(
-                                  dimension: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    semanticsLabel: l10n.join,
-                                  ),
-                                )
-                              : Text(l10n.join),
-                        ),
-                      ),
-                    ],
+                          )
+                        : Text(l10n.join),
                   ),
                 ),
-              ),
+              ],
             ),
           ),
         );

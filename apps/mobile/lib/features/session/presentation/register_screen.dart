@@ -106,13 +106,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
           onPressed: () => _submit(needsName: needsName),
         ),
         // A guest cannot sign in without first signing out.
-        if (needsName)
+        if (needsName) ...<Widget>[
+          const SizedBox(height: Spacing.s),
           TextButton(
             onPressed: busy
                 ? null
                 : () => unawaited(context.push<void>(RoutePaths.login)),
             child: Text(l10n.haveAccount),
           ),
+        ],
       ],
     );
   }

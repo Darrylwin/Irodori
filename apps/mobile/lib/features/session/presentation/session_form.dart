@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:irodori/core/error/app_failure.dart';
@@ -7,19 +5,17 @@ import 'package:irodori/core/error/error_code.dart';
 import 'package:irodori/core/routing/route_paths.dart';
 import 'package:irodori/features/session/presentation/session_bloc.dart';
 import 'package:irodori/l10n/app_localizations.dart';
+import 'package:irodori/shared/design/form_page.dart';
 import 'package:irodori/shared/design/tokens.dart';
 import 'package:irodori/shared/failure_message.dart';
 import 'package:material_ui/material_ui.dart';
-
-/// Keeps forms readable on tablets and in wide windows.
-const double _maxFormWidth = 420;
 
 String? validateEmail(AppLocalizations l10n, String? value) {
   return (value ?? '').contains('@') ? null : l10n.emailInvalid;
 }
 
-/// Scrollable page shared by the session screens. It shows the failures of the
-/// visible screen under the form, and leaves it once an account is signed in.
+/// Page shared by the session screens. It shows the failures of the visible
+/// screen under the form, and leaves it once an account is signed in.
 class SessionPage extends StatefulWidget {
   const SessionPage({
     required this.formKey,
@@ -77,36 +73,15 @@ class _SessionPageState extends State<SessionPage> {
       child: Scaffold(
         appBar: heading == null ? null : AppBar(title: Text(heading)),
         body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              padding: const EdgeInsets.all(Spacing.l),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: _maxFormWidth,
-                    minHeight: max(0.0, constraints.maxHeight - 2 * Spacing.l),
-                  ),
-                  child: Form(
-                    key: widget.formKey,
-                    child: AutofillGroup(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          const SizedBox.shrink(),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: <Widget>[
-                              ...widget.children,
-                              if (failure != null) _error(context, failure),
-                            ],
-                          ),
-                          widget.footer ?? const SizedBox.shrink(),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+          child: Form(
+            key: widget.formKey,
+            child: AutofillGroup(
+              child: FormPage(
+                footer: widget.footer,
+                children: <Widget>[
+                  ...widget.children,
+                  if (failure != null) _error(context, failure),
+                ],
               ),
             ),
           ),

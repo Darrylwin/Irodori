@@ -87,11 +87,16 @@ abstract final class AppTheme {
       cardTheme: CardThemeData(
         color: colors.surface,
         elevation: 0,
+        margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.card),
           side: BorderSide(color: colors.border),
         ),
       ),
+      listTileTheme: const ListTileThemeData(
+        contentPadding: EdgeInsets.symmetric(horizontal: Spacing.page),
+      ),
+      sliderTheme: const SliderThemeData(padding: EdgeInsets.zero),
       chipTheme: ChipThemeData(
         backgroundColor: colors.surface,
         selectedColor: colors.emptyCell,
@@ -131,6 +136,12 @@ abstract final class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        insetPadding: const EdgeInsets.fromLTRB(
+          Spacing.page,
+          Spacing.xs,
+          Spacing.page,
+          Spacing.s,
+        ),
         backgroundColor: colors.ink,
         contentTextStyle: text.bodyMedium?.copyWith(color: colors.background),
       ),
