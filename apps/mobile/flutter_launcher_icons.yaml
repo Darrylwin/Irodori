@@ -1,9 +1,12 @@
 flutter_launcher_icons:
   android: true
-  ios: false
+  ios: true
   # Set here: the tool cannot read it from build.gradle.kts.
   min_sdk_android: 24
   image_path: assets/brand/icon.png
+  # iOS rounds the corners itself and refuses transparency.
+  image_path_ios: assets/brand/icon_ios.png
+  remove_alpha_ios: true
   adaptive_icon_background: "#FBF7F0"
   adaptive_icon_foreground: assets/brand/icon_foreground.png
   adaptive_icon_foreground_inset: 0

@@ -19,6 +19,21 @@ void main() {
       expect(config.restBaseUri.toString(), 'https://api.example.test/v1');
     });
 
+    test('refuses cleartext when https is required', () {
+      expect(
+        () => AppConfig.parse('http://api.example.test', requireHttps: true),
+        throwsFormatException,
+      );
+    });
+
+    test('accepts https when it is required', () {
+      final config = AppConfig.parse(
+        'https://api.example.test',
+        requireHttps: true,
+      );
+      expect(config.apiBaseUri.scheme, 'https');
+    });
+
     test('rejects malformed values', () {
       const rejected = <String>[
         '',

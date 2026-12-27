@@ -31,6 +31,11 @@ jobs:
               exit 1
             fi
           done
+          # A release build refuses to start with any other scheme.
+          if [[ "$API_BASE_URL" != https://* ]]; then
+            echo "API_BASE_URL must start with https://"
+            exit 1
+          fi
           version=$(sed -nE 's/^version: *([^+]+).*/\1/p' apps/mobile/pubspec.yaml)
           if [ "$GITHUB_REF_NAME" != "mobile-v$version" ]; then
             echo "Tag $GITHUB_REF_NAME does not match version $version of pubspec.yaml"
