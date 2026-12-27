@@ -10,18 +10,6 @@ Le projet est aussi une démonstration technique : synchronisation temps réel a
 autoritaire, journal d'événements, reprise après coupure, tests sérieux, décisions d'architecture
 documentées.
 
-## Aperçu
-
-| Accueil | Choix du puzzle | Partie |
-|---------|-----------------|--------|
-| ![Accueil](docs/screenshots/accueil.png) | ![Choix du puzzle](docs/screenshots/puzzles.png) | ![Partie](docs/screenshots/partie.png) |
-
-| Invitation | Administration de la salle | Résultat |
-|------------|----------------------------|----------|
-| ![Invitation](docs/screenshots/invitation.png) | ![Administration](docs/screenshots/salle.png) | ![Résultat](docs/screenshots/resultat.png) |
-
-Captures prises sur l'émulateur Android.
-
 ## Architecture
 
 ```
@@ -161,17 +149,18 @@ git tag api-vX.Y.Z
 git push origin api-vX.Y.Z
 ```
 
-Déployer sur un VPS Linux avec Docker Compose et Caddy (ADR 024) :
+Déployer sur un VPS Linux avec Docker Compose et Caddy (ADR 024), depuis un clone du dépôt, une
+fois les images publiées :
 
 ```
+git pull
 cd deploy
-cp production.env.example production.env   # la première fois : remplir toutes les valeurs
-docker compose --env-file production.env -f compose.prod.yml pull
-docker compose --env-file production.env -f compose.prod.yml up -d
+cp production.env.example production.env   # la première fois seulement, à remplir
+sh deploy.sh
 ```
 
-Pour une nouvelle version, changer `API_VERSION` dans `production.env`, puis relancer les deux
-dernières commandes. Revenir à une version précédente n'annule pas les migrations.
+`deploy.sh` déploie la version déclarée dans `apps/api/package.json`. Pour revenir à une version
+précédente : `git checkout api-vX.Y.Z`, puis `sh deploy.sh`. Les migrations ne sont pas annulées.
 
 Caddy obtient le certificat TLS de `APP_DOMAIN` (le DNS doit déjà pointer vers la machine). Les
 sauvegardes quotidiennes sont faites par `deploy/backup.sh` et doivent être copiées hors de la
