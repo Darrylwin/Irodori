@@ -12,6 +12,12 @@ const spaceGrotesk = Space_Grotesk({
   variable: '--font-space-grotesk',
 });
 
+// Set by Vercel. Sharing images need absolute addresses.
+const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const metadataBase = new URL(
+  host ? `https://${host}` : 'http://localhost:3001',
+);
+
 export const dynamicParams = false;
 
 export function generateStaticParams() {
@@ -22,7 +28,13 @@ export async function generateMetadata({
   params,
 }: LayoutProps<'/[lang]'>): Promise<Metadata> {
   const { lang } = await params;
-  return hasLocale(lang) ? dictionaries[lang].meta : {};
+  if (!hasLocale(lang)) return {};
+  return {
+    ...dictionaries[lang].meta,
+    metadataBase,
+    openGraph: { type: 'website', siteName: 'Irodori', locale: lang },
+    twitter: { card: 'summary_large_image' },
+  };
 }
 
 export default async function RootLayout({
