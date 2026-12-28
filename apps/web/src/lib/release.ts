@@ -5,28 +5,31 @@ export type MobileRelease = {
 };
 
 const mobileTag = /^mobile-v(\d+)\.(\d+)\.(\d+)$/;
+const otherAbi = /armeabi-v7a|x86/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+/** The arm64 APK, or else a universal one. */
 function apkUrl(assets: unknown): string | undefined {
   if (!Array.isArray(assets)) return undefined;
-  for (const asset of assets as unknown[]) {
-    if (!isRecord(asset)) continue;
+  const apks = (assets as unknown[]).flatMap((asset) => {
+    if (!isRecord(asset)) return [];
     const { name, browser_download_url: url } = asset;
-    if (
-      typeof name === 'string' &&
+    return typeof name === 'string' &&
       name.endsWith('.apk') &&
       typeof url === 'string'
-    ) {
-      return url;
-    }
-  }
-  return undefined;
+      ? [{ name, url }]
+      : [];
+  });
+  const chosen =
+    apks.find((apk) => apk.name.includes('arm64-v8a')) ??
+    apks.find((apk) => !otherAbi.test(apk.name));
+  return chosen?.url;
 }
 
-/** The highest published mobile version that has an APK. */
+/** The highest published mobile version that has a suitable APK. */
 export function pickMobileRelease(body: unknown): MobileRelease | null {
   if (!Array.isArray(body)) return null;
   let best: { parts: number[]; release: MobileRelease } | null = null;
