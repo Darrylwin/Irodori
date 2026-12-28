@@ -25,6 +25,7 @@ jobs:
       tools: ${{ steps.filter.outputs.tools }}
       mobile: ${{ steps.filter.outputs.mobile }}
       stack: ${{ steps.filter.outputs.stack }}
+      web: ${{ steps.filter.outputs.web }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -52,6 +53,7 @@ jobs:
           flag tools '^(tools/ingest-puzzle/|\.nvmrc$|\.github/workflows/(ci|tools)\.yml$|\.github/actions/setup-node/)'
           flag mobile '^(apps/mobile/|contracts/|\.fvmrc$|\.github/workflows/(ci|mobile)\.yml$|\.github/actions/setup-flutter/)'
           flag stack '^(apps/api/|deploy/|compose\.ya?ml$|\.github/workflows/(ci|stack)\.yml$|\.github/actions/setup-node/)'
+          flag web '^(apps/web/|contracts/openapi\.json$|apps/api/content/puzzles/coeur-simple\.json$|docs/screenshots/|\.nvmrc$|\.github/workflows/(ci|web)\.yml$|\.github/actions/setup-node/)'
 
   api:
     name: API
@@ -80,10 +82,16 @@ jobs:
     if: needs.changes.outputs.stack == 'true'
     uses: ./.github/workflows/stack.yml
 
+  web:
+    name: Web
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    uses: ./.github/workflows/web.yml
+
   # The only check to require in the branch protection of main.
   ci:
     name: CI
-    needs: [ changes, api, tools, mobile, stack ]
+    needs: [ changes, api, tools, mobile, stack, web ]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
