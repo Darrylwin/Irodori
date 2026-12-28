@@ -55,7 +55,7 @@
     "@nestjs/cli": "^12.0.0",
     "@nestjs/schematics": "^12.0.0",
     "@nestjs/testing": "^12.0.1",
-    "@swc/core": "1.16.31",
+    "@swc/core": "1.16.32",
     "@testcontainers/postgresql": "12.2.3",
     "@types/express": "^5.0.0",
     "@types/node": "^24.0.0",
