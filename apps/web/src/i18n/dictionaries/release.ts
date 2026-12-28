@@ -6,12 +6,12 @@ export const releaseText: Record<
 > = {
   fr: {
     apk: 'Télécharger l’APK {version}',
-    published: 'Publiée le {date}.',
-    others: 'Toutes les versions de l’application',
+    published: 'Publiée le {date}, pour les téléphones 64 bits (arm64).',
+    others: 'Autres architectures et versions',
   },
   en: {
     apk: 'Download APK {version}',
-    published: 'Released on {date}.',
-    others: 'All app releases',
+    published: 'Released on {date}, for 64 bit phones (arm64).',
+    others: 'Other architectures and releases',
   },
 };

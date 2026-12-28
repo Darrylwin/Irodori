@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { pickMobileRelease } from './release';
 
+function asset(name: string) {
+  return { name, browser_download_url: `https://x/${name}` };
+}
+
 function release(tag: string, extra: object = {}) {
   return {
     tag_name: tag,
     draft: false,
     prerelease: false,
     published_at: '2026-12-01T10:00:00Z',
-    assets: [{ name: `${tag}.apk`, browser_download_url: `https://x/${tag}` }],
+    assets: [asset(`${tag}.apk`)],
     ...extra,
   };
 }
@@ -23,11 +27,22 @@ describe('pickMobileRelease', () => {
     expect(pickMobileRelease(body)?.version).toBe('0.10.0');
   });
 
-  it('skips drafts, prereleases and releases without APK', () => {
+  it('prefers the arm64 APK among the architectures', () => {
+    const assets = [
+      asset('SHA256SUMS'),
+      asset('app-armeabi-v7a.apk'),
+      asset('app-arm64-v8a.apk'),
+      asset('app-x86_64.apk'),
+    ];
+    const body = [release('mobile-v1.0.0', { assets })];
+    expect(pickMobileRelease(body)?.apkUrl).toBe('https://x/app-arm64-v8a.apk');
+  });
+
+  it('skips drafts, prereleases and releases without a suitable APK', () => {
     const body = [
       release('mobile-v3.0.0', { draft: true }),
       release('mobile-v2.0.0', { prerelease: true }),
-      release('mobile-v1.0.0', { assets: [] }),
+      release('mobile-v1.0.0', { assets: [asset('app-x86_64.apk')] }),
     ];
     expect(pickMobileRelease(body)).toBeNull();
   });
