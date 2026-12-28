@@ -1,7 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directories: [ /apps/api, /tools/ingest-puzzle ]
+    directories: [ /apps/api, /apps/web, /tools/ingest-puzzle ]
     schedule:
       interval: monthly
     ignore:

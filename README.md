@@ -84,6 +84,20 @@ L'adresse du serveur (`API_BASE_URL`) est obligatoire et compilée dans l'applic
 physique, logo, release signée et rapports de crash :
 [docs/mobile-development.md](docs/mobile-development.md).
 
+## Site de présentation
+
+Next.js dans `apps/web`, sur `http://localhost:3001` :
+
+```
+cd apps/web
+npm ci
+npm run dev
+```
+
+Avant une pull request : `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`
+et `npm run build`. Chaque fusion dans `main` est déployée par Vercel. Décisions :
+[ADR 033](docs/decisions/033-site-de-presentation.md).
+
 ## Tests et qualité
 
 ```
@@ -110,8 +124,8 @@ Après toute modification d'une route ou d'un schéma de réponse : `just api-op
 
 ## Catalogue de puzzles
 
-Les puzzles sont des fichiers JSON de `apps/api/content/puzzles`, chargés dans la base par le seed
-(`just api-db-seed`). La palette appartient au puzzle. Les licences sont consignées dans
+Les puzzles sont des fichiers JSON de `apps/api/content/puzzles`, chargés dans la base par le seed (`just api-db-seed`).
+La palette appartient au puzzle. Les licences sont consignées dans
 [`apps/api/content/puzzles/LICENSES.md`](apps/api/content/puzzles/LICENSES.md).
 
 Pour fabriquer un puzzle depuis une image : [tools/ingest-puzzle](tools/ingest-puzzle/README.md)
