@@ -48,7 +48,7 @@ export default async function Home({ params }: PageProps<'/[lang]'>) {
       <ScreenshotList text={text.screens} />
       <UnderTheHood text={text.hood} />
       <Limits text={text.limits} />
-      <Download text={text.download} />
+      <Download locale={lang} text={text.download} />
     </>
   );
 }
