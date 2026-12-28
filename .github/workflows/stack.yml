@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker compose config --quiet
       - run: docker compose build
       - run: >-
@@ -29,7 +29,7 @@ jobs:
       # Latency depends on the shared runner: it is measured by hand (ADR 025).
       LOAD_LATENCY_CHECKS: "false"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-node
         with:
           directory: apps/api
