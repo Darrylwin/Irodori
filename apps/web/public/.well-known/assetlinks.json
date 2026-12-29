@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.darcode.irodori",
+      "sha256_cert_fingerprints": [
+        "F0:A7:6E:C2:C5:52:36:B6:4D:49:93:2B:77:57:A7:29:B5:A4:BB:CD:08:17:B2:E8:8E:26:B9:14:E5:2F:54:8A"
+      ]
+    }
+  }
+]

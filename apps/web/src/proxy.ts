@@ -16,6 +16,7 @@ export function proxy(request: NextRequest): NextResponse | undefined {
 }
 
 export const config = {
-  // Skips Next.js internals and files, which have an extension.
-  matcher: ['/((?!_next|.*\\..*).*)'],
+  // Skips Next.js internals, files (they have an extension) and invite links,
+  // whose path the application expects unchanged.
+  matcher: ['/((?!_next|i/|.*\\..*).*)'],
 };

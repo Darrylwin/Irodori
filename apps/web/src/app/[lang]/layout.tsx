@@ -1,16 +1,10 @@
 import type { Metadata } from 'next';
-import { Inter, Space_Grotesk } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import { SiteHeader } from '@/components/site-header';
 import { dictionaries } from '@/i18n/dictionaries';
 import { hasLocale, locales } from '@/i18n/locales';
+import { fontVariables } from '../fonts';
 import '../globals.css';
-
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
-const spaceGrotesk = Space_Grotesk({
-  subsets: ['latin'],
-  variable: '--font-space-grotesk',
-});
 
 // Set by Vercel. Sharing images need absolute addresses.
 const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
@@ -47,7 +41,7 @@ export default async function RootLayout({
   }
   const { header } = dictionaries[lang];
   return (
-    <html lang={lang} className={`${inter.variable} ${spaceGrotesk.variable}`}>
+    <html lang={lang} className={fontVariables}>
       <body className="font-sans antialiased">
         <a
           href="#content"
