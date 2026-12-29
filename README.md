@@ -1,77 +1,70 @@
 # Irodori
 
-Application mobile de coloriage collaboratif par numéros, en temps réel. Jusqu'à 5 personnes
-colorient ensemble, depuis leur téléphone, une même image en pixel art : une grille de cases
-numérotées dont chaque numéro correspond à une couleur. Quand tout est juste, l'image apparaît.
-Un bot reprend le travail d'un joueur déconnecté, et une partie terminée peut être rejouée en
-timelapse.
+Coloriage collaboratif par numéros, en temps réel : jusqu'à 5 personnes peignent la même image
+en pixel art, chacune depuis son téléphone. Quand tout est juste, l'image apparaît.
 
-Le projet est aussi une démonstration technique : synchronisation temps réel avec serveur
-autoritaire, journal d'événements, reprise après coupure, tests sérieux, décisions d'architecture
-documentées.
+[![CI](https://github.com/Darrylwin/Irodori/actions/workflows/ci.yml/badge.svg)](https://github.com/Darrylwin/Irodori/actions/workflows/ci.yml)
+[![Mobile](https://img.shields.io/github/v/release/Darrylwin/Irodori?filter=mobile-v*&label=mobile)](https://github.com/Darrylwin/Irodori/releases?q=mobile)
+[![API](https://img.shields.io/github/v/release/Darrylwin/Irodori?filter=api-v*&label=api)](https://github.com/Darrylwin/Irodori/releases?q=api)
+[![Licence](https://img.shields.io/badge/licence-AGPL--3.0-orange)](LICENSE)
+![Plateforme](https://img.shields.io/badge/plateforme-Android-3DDC84?logo=android&logoColor=white)
 
-## Architecture
+**[Voir le site et télécharger l'application](https://irodori-him.vercel.app)**
 
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/welcome.png" width="200" alt="Écran de premier lancement"><br><sub>Lancement</sub></td>
+    <td align="center"><img src="docs/screenshots/puzzles.png" width="200" alt="Choix du puzzle"><br><sub>Choix du puzzle</sub></td>
+    <td align="center"><img src="docs/screenshots/game.png" width="200" alt="Partie à plusieurs"><br><sub>Partie à plusieurs</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/invite.png" width="200" alt="Invitation à une salle"><br><sub>Invitation</sub></td>
+    <td align="center"><img src="docs/screenshots/result.png" width="200" alt="Résultat de la partie"><br><sub>Résultat</sub></td>
+    <td align="center"><img src="docs/screenshots/timelapse.png" width="200" alt="Timelapse"><br><sub>Timelapse</sub></td>
+  </tr>
+</table>
+
+## Fonctionnalités
+
+- Salles jusqu'à 5 joueurs, sur invitation par lien ou par code.
+- Peinture et curseurs des autres visibles pendant le geste.
+- Un bot reprend la zone d'un joueur absent.
+- Annulation de ses propres gestes, sans toucher à ceux des autres.
+- Bilan de fin de partie et timelapse.
+
+## Sous le capot
+
+```mermaid
+flowchart LR
+  app[Application Flutter] -- REST et Socket . IO --> server[Serveur NestJS]
+  server --> redis[(Redis : état vivant)]
+  server --> postgres[(PostgreSQL : données durables)]
 ```
- Flutter (mobile)  --HTTPS (REST/JSON)-->  Serveur Irodori : un seul processus
-                   <--WSS (Socket.IO)---   Node.js + NestJS + TypeScript
-                                                |                   |
-                              état vivant, séquence, tampon         | identités, catalogue,
-                              du journal                            | salles, journal, résultats
-                                                v                   v
-                                             Redis (AOF)       PostgreSQL
-```
 
-Principes :
+- Le serveur est la seule autorité sur l'ordre et la validité des changements.
+- Chaque événement enregistre un résultat : rejouer le journal redonne la même grille.
+- Après une coupure, le client reprend avec son `seq` et son `epoch`.
+- Humain ou bot, tout passe par le même chemin de commande.
 
-1. Le serveur est la seule autorité sur l'ordre et la validité des changements.
-2. Un événement enregistre un résultat, pas une intention : rejouer le journal redonne toujours
-   le même état.
-3. Ce qui est éphémère (curseurs, présence) ne touche jamais le journal.
-4. Humain ou bot, tout participant passe par le même chemin de commande.
-5. Chaque limite assumée est écrite.
+| Dossier               | Contenu                                  |
+|-----------------------|------------------------------------------|
+| `apps/api`            | NestJS, Prisma, scripts Lua              |
+| `apps/mobile`         | Flutter, Bloc                            |
+| `apps/web`            | Site de présentation, Next.js            |
+| `contracts`           | OpenAPI et exemples partagés             |
+| `tools/ingest-puzzle` | Fabrication d'un puzzle depuis une image |
 
-Vue d'ensemble détaillée : [.github/ARCHITECTURE.md](.github/ARCHITECTURE.md).
+## Démarrer
 
-## Protocole
+Prérequis : Node 24, Docker, [just](https://github.com/casey/just), fvm pour le mobile.
 
-REST pour le requête/réponse, Socket.IO pour le temps réel d'une salle. JSON, enveloppes
-versionnées. Le client envoie des commandes identifiées par un `opId`, le serveur les séquence par
-salle et diffuse des événements. À la reconnexion, le client envoie
-`room.join { lastSeq, epoch }` et reçoit les événements manquants ou l'état complet.
-
-- Contrat complet : [docs/protocol.md](docs/protocol.md)
-- Contrat REST généré : [contracts/openapi.json](contracts/openapi.json)
-- Exemples partagés avec le client : [contracts/fixtures](contracts/fixtures)
-
-## Lancer le serveur
-
-Prérequis : Node 24 (voir `.nvmrc`), Docker, [just](https://github.com/casey/just).
-
-Tout démarrer dans Docker (PostgreSQL, Redis, migrations, seed, API) :
+Serveur complet (PostgreSQL, Redis, migrations, catalogue, API sur le port 3000) :
 
 ```
 docker compose up --build
-curl http://localhost:3000/health/ready
 ```
 
-Développer l'API sur la machine, avec PostgreSQL et Redis dans Docker :
-
-```
-just install
-docker compose up -d postgres redis
-Copy-Item apps/api/.env.example apps/api/.env
-just api-db-migrate
-just api-db-seed
-just api-dev
-```
-
-(Sous Git Bash ou Linux, remplacer `Copy-Item` par `cp`.) Remplacer `JWT_SECRET` dans
-`apps/api/.env` par une valeur d'au moins 32 caractères.
-
-## Application mobile
-
-Client Flutter dans `apps/mobile`, version figée par `.fvmrc`. iOS n'est pas testé.
+Application, sur un émulateur Android (sous Git Bash, `cp` au lieu de `Copy-Item`) :
 
 ```
 Copy-Item apps/mobile/.env.example apps/mobile/.env
@@ -80,13 +73,7 @@ just mobile-generate
 just mobile-run
 ```
 
-L'adresse du serveur (`API_BASE_URL`) est obligatoire et compilée dans l'application. Appareil
-physique, logo, release signée et rapports de crash :
-[docs/mobile-development.md](docs/mobile-development.md).
-
-## Site de présentation
-
-Next.js dans `apps/web`, sur `http://localhost:3001` :
+Site, sur le port 3001 :
 
 ```
 cd apps/web
@@ -94,113 +81,34 @@ npm ci
 npm run dev
 ```
 
-Avant une pull request : `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`
-et `npm run build`. Chaque fusion dans `main` est déployée par Vercel. Décisions :
-[ADR 033](docs/decisions/033-site-de-presentation.md).
+## Qualité
 
-## Tests et qualité
+| Partie | Vérification                                                                            |
+|--------|-----------------------------------------------------------------------------------------|
+| API    | `just check`, puis `just api-test-integration` avec Redis lancé                         |
+| Mobile | `just mobile-check`                                                                     |
+| Outil  | `just tools-check`                                                                      |
+| Site   | dans `apps/web` : `format:check`, `lint`, `typecheck`, `test`, `build` (avec `npm run`) |
 
-```
-just api-format-check
-just api-lint
-just api-typecheck
-just api-deps
-just api-test
-docker compose up -d redis
-just api-test-integration
-just api-test-e2e
-just tools-check
-just mobile-check
-```
+La CI ne lance que les parties modifiées. Un test de charge est disponible avec `just api-load`.
 
-Les tests d'intégration et de bout en bout utilisent un vrai Redis (base logique 15) et des
-conteneurs PostgreSQL jetables sur lesquels les vraies migrations sont appliquées. Les propriétés
-du moteur (`fast-check`) ont une graine fixe : `PROP_SEED` et `PROP_RUNS` permettent d'explorer
-davantage. La CI (`.github/workflows/ci.yml`) vérifie aussi, après fusion, que l'APK de release se
-construit.
+## Publication
 
-Après toute modification d'une route ou d'un schéma de réponse : `just api-openapi`, puis commiter
-`contracts/openapi.json` (un test échoue s'il est périmé).
+- **Mobile :** un tag `mobile-vX.Y.Z` publie un APK signé par architecture (`arm64-v8a` pour les
+  téléphones récents).
+- **API :** un tag `api-vX.Y.Z` publie les images Docker, déployées avec `deploy/deploy.sh`.
+- **Site :** chaque fusion dans `main` est déployée par Vercel.
 
-## Catalogue de puzzles
+## Limites
 
-Les puzzles sont des fichiers JSON de `apps/api/content/puzzles`, chargés dans la base par le seed (`just api-db-seed`).
-La palette appartient au puzzle. Les licences sont consignées dans
-[`apps/api/content/puzzles/LICENSES.md`](apps/api/content/puzzles/LICENSES.md).
+Android seulement, une seule instance du serveur, aucun mode hors ligne. Un crash de Redis peut
+perdre environ une seconde de dessin.
 
-Pour fabriquer un puzzle depuis une image : [tools/ingest-puzzle](tools/ingest-puzzle/README.md)
-(`just tools-install`, puis `just ingest-puzzle <image absolue> --slug ...`). Décisions : ADR 026.
+## Documentation
 
-## Test de charge
+[Architecture](.github/ARCHITECTURE.md) · [Protocole](docs/protocol.md) ·
+[Décisions](docs/decisions) · [Développement mobile](docs/mobile-development.md) ·
+[Contribuer](.github/CONTRIBUTING.md) · [Sécurité](.github/SECURITY.md)
 
-Contre la pile complète lancée par `docker compose up --build` :
-
-```
-$env:DATABASE_URL = "postgresql://irodori:irodori@localhost:5432/irodori"
-just api-load
-```
-
-Sous Git Bash : `DATABASE_URL=postgresql://irodori:irodori@localhost:5432/irodori just api-load`.
-
-Cinq clients, 20 lots par seconde chacun, 5 minutes par défaut (`LOAD_CLIENTS`, `LOAD_RATE`,
-`LOAD_DURATION_S`, `LOAD_BATCH_CELLS`, `LOAD_BASE_URL`). Le script sort en erreur si une
-vérification de correction échoue, ou si un objectif de latence n'est pas tenu (sauf
-`LOAD_LATENCY_CHECKS=false`). La CI en lance une variante courte, sans objectifs de latence (ADR
-025). Le serveur limite la création d'invités à 10 par minute et par adresse.
-
-Mesures publiées : [docs/load-test.md](docs/load-test.md).
-
-## Versions et déploiement
-
-L'application et le serveur sont publiés séparément, par les tags `mobile-vX.Y.Z` et `api-vX.Y.Z`
-([ADR 031](docs/decisions/031-strategie-de-release.md)).
-
-Publier le serveur, depuis `main` à jour, après avoir fusionné la nouvelle version
-(`npm --prefix apps/api version X.Y.Z --no-git-tag-version`) :
-
-```
-git tag api-vX.Y.Z
-git push origin api-vX.Y.Z
-```
-
-Déployer sur un VPS Linux avec Docker Compose et Caddy (ADR 024), depuis un clone du dépôt, une
-fois les images publiées :
-
-```
-git pull
-cd deploy
-cp production.env.example production.env   # la première fois seulement, à remplir
-sh deploy.sh
-```
-
-`deploy.sh` déploie la version déclarée dans `apps/api/package.json`. Pour revenir à une version
-précédente : `git checkout api-vX.Y.Z`, puis `sh deploy.sh`. Les migrations ne sont pas annulées.
-
-Caddy obtient le certificat TLS de `APP_DOMAIN` (le DNS doit déjà pointer vers la machine). Les
-sauvegardes quotidiennes sont faites par `deploy/backup.sh` et doivent être copiées hors de la
-machine. L'API écrit une ligne de métriques par minute dans ses journaux.
-
-## Limites assumées
-
-- Une seule instance du serveur : le multi-instance est préparé mais non activé.
-- Redis en persistance AOF toutes les secondes : un crash peut perdre jusqu'à environ une
-  seconde d'événements, gérée par l'`epoch` de la salle.
-- Une seule machine : pas de haute disponibilité.
-- Aucun mode hors-ligne.
-- Aucune vérification d'e-mail ni réinitialisation de mot de passe.
-- Pas de téléversement d'images par les utilisateurs.
-- Les rapports de crash de l'application passent par un service tiers (ADR 030).
-
-## Contribuer et sécurité
-
-- [Architecture](.github/ARCHITECTURE.md)
-- [Guide de contribution](.github/CONTRIBUTING.md)
-- [Code de conduite](.github/CODE_OF_CONDUCT.md)
-- [Politique de sécurité](.github/SECURITY.md) : ne signalez pas une vulnérabilité dans une issue
-  publique.
-
-## Licence
-
-Code sous licence [GNU AGPL v3](LICENSE). Toute version modifiée proposée à des utilisateurs à
-travers un réseau doit mettre son code source à leur disposition. Les puzzles ont leurs propres
-licences.
+Code sous [GNU AGPL v3](LICENSE). Les puzzles ont
+[leurs propres licences](apps/api/content/puzzles/LICENSES.md).

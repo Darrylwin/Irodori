@@ -13,7 +13,8 @@ site fournit maintenant un domaine.
   (`/.well-known/assetlinks.json`).
 - Sans application, la page `/i/<jeton>` propose de l'ouvrir ou de la télécharger. Le jeton est
   validé, n'est ni affiché ni enregistré par le site, et n'est envoyé à aucun tiers.
-- Le schéma `irodori://` reste accepté. Les autres domaines et `http` sont refusés.
+- Le schéma `irodori://` reste accepté. L'application reprend le jeton du lien créé par le serveur,
+  quel que soit son domaine, et partage un lien du site.
 
 ## Limites
 

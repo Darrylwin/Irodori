@@ -16,16 +16,19 @@ void main() {
     expect(inviteTokenFrom(Uri.parse('irodori://i/abc')), 'abc');
   });
 
+  test('reads the token of the link built by the server', () {
+    expect(inviteTokenFrom(Uri.parse('https://localhost:3000/i/abc')), 'abc');
+    expect(inviteTokenFrom(Uri.parse('https://api.a.test/i/abc')), 'abc');
+  });
+
   test('ignores any other link', () {
     const others = <String>[
       'irodori://room/abc',
       'irodori://i',
       'irodori://i/a/b',
       'irodori://i/a%2Fb',
-      'https://a.test/i/abc',
-      'http://irodori-him.vercel.app/i/abc',
-      'https://irodori-him.vercel.app/x/abc',
-      'ftp://irodori-him.vercel.app/i/abc',
+      'https://a.test/x/abc',
+      'ftp://a.test/i/abc',
     ];
     for (final raw in others) {
       expect(inviteTokenFrom(Uri.parse(raw)), isNull, reason: raw);

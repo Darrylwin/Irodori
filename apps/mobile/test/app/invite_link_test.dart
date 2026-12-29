@@ -1,40 +1,79 @@
-import 'dart:io';
+import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:irodori/core/routing/invite_link.dart';
+import 'package:irodori/app/app.dart';
+import 'package:irodori/app/di/app_dependencies.dart';
+import 'package:irodori/features/game/presentation/game_screen.dart';
+import 'package:irodori/features/rooms/domain/room.dart';
+import 'package:material_ui/material_ui.dart'
+    show FilledButton, Text, TextFormField;
+import 'package:mocktail/mocktail.dart';
+
+import '../support/fake_repositories.dart';
+import '../support/fake_session_repository.dart';
+
+const JoinedRoom _joined = JoinedRoom(
+  participantId: 'm1',
+  room: Room(
+    id: 'r1',
+    code: 'AB3D9Z',
+    status: RoomStatus.active,
+    puzzleId: 'p1',
+    maxPlayers: 5,
+    correctCells: 0,
+    paintableCells: 4,
+    members: <Participant>[],
+  ),
+);
 
 void main() {
-  test('shares an https link of the invite domain', () {
-    expect(
-      appInviteLink('aB3_-x').toString(),
-      'https://irodori-him.vercel.app/i/aB3_-x',
+  testWidgets('takes a visitor from an invite link into the room', (
+    tester,
+  ) async {
+    final session = FakeSessionRepository();
+    final rooms = emptyRoomsRepository();
+    when(() => rooms.previewInvite('abc')).thenAnswer(
+      (_) async => const InvitePreview(
+        puzzleTitle: 'Heart',
+        memberCount: 1,
+        maxPlayers: 5,
+        status: RoomStatus.active,
+      ),
     );
-  });
+    when(
+      () => rooms.acceptInvite('abc', displayName: any(named: 'displayName')),
+    ).thenAnswer((_) async {
+      session.restored = maya;
+      return _joined;
+    });
+    when(() => rooms.rejoin('r1')).thenAnswer((_) async => _joined);
+    final links = StreamController<Uri>();
+    addTearDown(links.close);
 
-  test('reads the token of web and custom scheme links', () {
-    expect(inviteTokenFrom(appInviteLink('aB3_-x')), 'aB3_-x');
-    expect(inviteTokenFrom(Uri.parse('irodori://i/abc')), 'abc');
-  });
+    await tester.pumpWidget(
+      App(
+        dependencies: AppDependencies(
+          sessionRepository: session,
+          catalogRepository: EmptyCatalogRepository(),
+          roomsRepository: rooms,
+          gameSessionFactory: (_, _) => throw StateError('not used'),
+          links: links.stream,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    links.add(Uri.parse('irodori://i/abc'));
+    await tester.pumpAndSettle();
+    expect(find.text('Heart'), findsOneWidget);
 
-  test('ignores any other link', () {
-    const others = <String>[
-      'irodori://room/abc',
-      'irodori://i',
-      'irodori://i/a/b',
-      'irodori://i/a%2Fb',
-      'https://a.test/i/abc',
-      'http://irodori-him.vercel.app/i/abc',
-      'https://irodori-him.vercel.app/x/abc',
-      'ftp://irodori-him.vercel.app/i/abc',
-    ];
-    for (final raw in others) {
-      expect(inviteTokenFrom(Uri.parse(raw)), isNull, reason: raw);
-    }
-  });
+    await tester.enterText(find.byType(TextFormField), 'Maya');
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
 
-  test('matches the domain declared to Android', () {
-    final manifest = File('android/app/src/main/AndroidManifest.xml')
-        .readAsStringSync();
-    expect(manifest, contains('android:host="$inviteHost"'));
+    final visible = tester
+        .widgetList<Text>(find.byType(Text))
+        .map((text) => text.data)
+        .join(' | ');
+    expect(find.byType(GameScreen), findsOneWidget, reason: visible);
   });
 }
