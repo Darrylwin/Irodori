@@ -9,13 +9,14 @@ export const en: Dictionary = {
     skipToContent: 'Skip to content',
     home: 'Irodori, home',
     otherLanguage: 'Français',
+    technical: 'Engineering',
     source: 'Source code',
   },
   hero: {
     tagline:
       'Color as a team, cell by cell, and a picture appears once everything is right.',
     summary:
-      'An Android color by numbers app for up to 5 people in real time. A portfolio project: NestJS server, Flutter app.',
+      'Invite up to 4 friends, paint the same picture from your own phones, and watch it appear.',
     download: 'Download for Android',
   },
   demo: {
@@ -33,37 +34,35 @@ export const en: Dictionary = {
     progress: '{correct} of {total} cells right',
     done: 'Everything is right: here is the heart.',
   },
-  play: {
-    title: 'How to play',
-    steps: [
-      {
-        title: 'Create a room',
-        body: 'Pick a puzzle. You become the host, with or without an account.',
-      },
-      {
-        title: 'Invite',
-        body: 'Share a link, which opens in the app, or a room code for accounts.',
-      },
-      {
-        title: 'Color together',
-        body: 'Other players’ paint and cursors show up while they draw.',
-      },
-      {
-        title: 'The bot steps in',
-        body: 'After 30 seconds away, it carries on with that player’s area, as long as someone else is there.',
-      },
-      {
-        title: 'See the result',
-        body: 'The game ends when everything is right, with a summary per player.',
-      },
-      {
-        title: 'Watch the timelapse',
-        body: 'The drawing replays move by move, as long as the journal is kept.',
-      },
-    ],
+  story: {
+    title: 'One picture, many hands',
+    invite: {
+      title: 'Invite your friends',
+      body: 'A link is enough. They pick a nickname and join, with no account.',
+    },
+    color: {
+      title: 'Color together',
+      body: 'Other players’ paint and cursors show up while they draw.',
+    },
+    reveal: {
+      title: 'Watch the picture appear',
+      body: 'When everything is right, the game ends with a summary per player.',
+    },
+    moreTitle: 'There is more',
+    pick: {
+      title: 'Pick your drawing',
+      body: 'Animals, landscapes, treats: choose by mood and difficulty.',
+    },
+    bot: {
+      title: 'Nobody waits',
+      body: 'If a player steps away, a bot carries on with their area until they return.',
+    },
+    replay: {
+      title: 'Relive the game',
+      body: 'The timelapse replays the drawing move by move, for 30 days.',
+    },
   },
   screens: {
-    title: 'The app',
     pending: 'Screenshot coming',
     names: {
       welcome: 'First launch',
@@ -73,6 +72,16 @@ export const en: Dictionary = {
       result: 'Result',
       timelapse: 'Timelapse',
     },
+  },
+  built: {
+    title: 'How it is built',
+    body: 'Irodori is also a portfolio project: real time, recovery after a drop, tests and documented decisions.',
+    link: 'See the engineering behind it',
+  },
+  technical: {
+    title: 'Behind the scenes',
+    intro:
+      'A Flutter app, a NestJS server, Redis and PostgreSQL. Each point below links to the code.',
   },
   hood: {
     title: 'Under the hood',

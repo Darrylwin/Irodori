@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import type { Dictionary } from '@/i18n/dictionaries';
-import { apiDocsText } from '@/i18n/dictionaries/api-docs';
 import type { Locale } from '@/i18n/locales';
 import { repositoryUrl } from '@/lib/links';
 import { LanguageSwitch } from './language-switch';
@@ -28,8 +27,8 @@ export function SiteHeader({ locale, text }: Props) {
           label={text.otherLanguage}
           className={linkClass}
         />
-        <Link href={`/${locale}/api-docs`} className={linkClass}>
-          {apiDocsText[locale].navLabel}
+        <Link href={`/${locale}/technique`} className={linkClass}>
+          {text.technical}
         </Link>
         <a href={repositoryUrl} className={linkClass}>
           {text.source}

@@ -8,13 +8,14 @@ export const fr = {
     skipToContent: 'Aller au contenu',
     home: 'Irodori, accueil',
     otherLanguage: 'English',
+    technical: 'Technique',
     source: 'Code source',
   },
   hero: {
     tagline:
       'Colorie en équipe, case par case, une image qui apparaît quand tout est juste.',
     summary:
-      'Une application Android de coloriage par numéros, jusqu’à 5 personnes en temps réel. Un projet de portfolio : serveur NestJS, application Flutter.',
+      'Invite jusqu’à 4 amis, peignez la même image chacun depuis son téléphone, et regardez-la apparaître.',
     download: 'Télécharger pour Android',
   },
   demo: {
@@ -32,37 +33,35 @@ export const fr = {
     progress: '{correct} cases justes sur {total}',
     done: 'Tout est juste : voilà le cœur.',
   },
-  play: {
-    title: 'Comment on joue',
-    steps: [
-      {
-        title: 'Créer une salle',
-        body: 'Choisis un puzzle. Tu deviens l’hôte, sans compte si tu veux.',
-      },
-      {
-        title: 'Inviter',
-        body: 'Partage un lien, qui s’ouvre dans l’application, ou un code de salle pour les comptes.',
-      },
-      {
-        title: 'Colorier à plusieurs',
-        body: 'La peinture et les curseurs des autres apparaissent pendant le geste.',
-      },
-      {
-        title: 'Le bot prend le relais',
-        body: 'Après 30 secondes d’absence, il continue la zone du joueur parti, tant qu’un autre est là.',
-      },
-      {
-        title: 'Voir le résultat',
-        body: 'La partie se termine quand tout est juste, avec le bilan de chacun.',
-      },
-      {
-        title: 'Revoir le timelapse',
-        body: 'Le dessin se rejoue geste après geste, tant que le journal est conservé.',
-      },
-    ],
+  story: {
+    title: 'Une image à plusieurs',
+    invite: {
+      title: 'Invite tes amis',
+      body: 'Un lien suffit. Ils choisissent un pseudo et entrent, sans créer de compte.',
+    },
+    color: {
+      title: 'Coloriez ensemble',
+      body: 'La peinture et les curseurs des autres apparaissent pendant le geste.',
+    },
+    reveal: {
+      title: 'Voyez l’image apparaître',
+      body: 'Quand tout est juste, la partie se termine avec le bilan de chacun.',
+    },
+    moreTitle: 'Et aussi',
+    pick: {
+      title: 'Choisis ton dessin',
+      body: 'Animaux, paysages, gourmandises : choisis selon l’envie et la difficulté.',
+    },
+    bot: {
+      title: 'Personne n’attend',
+      body: 'Si un joueur s’absente, un bot continue sa zone jusqu’à son retour.',
+    },
+    replay: {
+      title: 'Revis la partie',
+      body: 'Le timelapse rejoue le dessin geste après geste, pendant 30 jours.',
+    },
   },
   screens: {
-    title: 'L’application',
     pending: 'Capture à venir',
     names: {
       welcome: 'Premier lancement',
@@ -72,6 +71,16 @@ export const fr = {
       result: 'Résultat',
       timelapse: 'Timelapse',
     },
+  },
+  built: {
+    title: 'Comment c’est construit',
+    body: 'Irodori est aussi un projet de portfolio : temps réel, reprise après coupure, tests et décisions documentées.',
+    link: 'Voir les coulisses techniques',
+  },
+  technical: {
+    title: 'Les coulisses',
+    intro:
+      'Une application Flutter, un serveur NestJS, Redis et PostgreSQL. Chaque point ci-dessous renvoie au code.',
   },
   hood: {
     title: 'Sous le capot',
